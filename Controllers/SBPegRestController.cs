@@ -80,5 +80,33 @@ namespace AxPeg.Controllers
             bool isV2 = await _pegService.IsPEGV2ProcessAsync(appName, processName);
             return Ok(ServiceResponse<bool>.Ok(isV2, $"Checked process version. V2: {isV2}"));
         }
+
+        [HttpPost("GetMetaData")]
+        public async Task<IActionResult> GetMetaData([FromBody] MetadataRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.AppName))
+            {
+                return BadRequest(new { error = new { status = "failed", msg = "application(axpapp) not specified in the GetMetaData service request." } });
+            }
+            if (string.IsNullOrWhiteSpace(request.UserName))
+            {
+                return BadRequest(new { status = "failed", msg = "Username not specified in the GetMetaData service request." });
+            }
+            if (string.IsNullOrWhiteSpace(request.Password))
+            {
+                return BadRequest(new { status = "failed", msg = "Password not specified in the GetMetaData service request." });
+            }
+            if (string.IsNullOrWhiteSpace(request.ProcessName))
+            {
+                return BadRequest(new { status = "failed", msg = "ProcessName not specified in the GetMetaData service request." });
+            }
+            if (string.IsNullOrWhiteSpace(request.TaskName))
+            {
+                return BadRequest(new { status = "failed", msg = "TaskName not specified in the GetMetaData service request." });
+            }
+
+            string metadata = await _pegService.GetMetadataAsync(request.AppName, request.ProcessName, request.TaskName);
+            return Ok(new { status = "success", msg = "MetaData fetched successfully.", metadata });
+        }
     }
 }

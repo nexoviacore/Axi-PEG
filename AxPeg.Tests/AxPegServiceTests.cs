@@ -70,4 +70,25 @@ public class AxPegServiceTests
         Assert.Equal("2026-09-07 12:30:45", result);
         repository.Verify(x => x.ExecuteQueryAsync("SELECT CURRENT_TIMESTAMP"), Times.Once);
     }
+
+    [Fact]
+    public async Task GetMetadataAsync_reads_process_definition_data_fields()
+    {
+        var definition = new DataTable();
+        definition.Columns.Add("DataFields");
+        definition.Rows.Add("Comments~LargeText,Verified~checkbox");
+
+        var repository = new Mock<IStoreDataRepository>();
+        var cache = new Mock<IRedisCacheService>();
+        repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
+        repository.Setup(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(definition);
+        var service = new AxPegService(repository.Object, cache.Object);
+
+        string metadata = await service.GetMetadataAsync("app", "Onboard", "HRCheck");
+
+        Assert.Equal("Comments~LargeText,Verified~checkbox", metadata);
+        repository.Verify(x => x.ExecuteQueryAsync(It.Is<string>(sql =>
+            sql.Contains("LOWER(ProcessName) = 'onboard'", StringComparison.Ordinal) &&
+            sql.Contains("LOWER(TaskName) = 'hrcheck'", StringComparison.Ordinal))), Times.Once);
+    }
 }

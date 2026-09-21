@@ -31,6 +31,8 @@ namespace AxPeg.Services
             }
         }
 
+        private static string EscapeSqlLiteral(string? value) => (value ?? string.Empty).Replace("'", "''");
+
         private async Task<string> GetDatabaseDateTimeAsync()
         {
             DataTable timestamp = await _dbRepo.ExecuteQueryAsync("SELECT CURRENT_TIMESTAMP");
@@ -157,6 +159,30 @@ namespace AxPeg.Services
             {
                 Log.Error(ex, "Error getting Initiator for process {ProcessName}", processName);
                 return string.Empty;
+            }
+            finally
+            {
+                await _dbRepo.CloseConnectionAsync();
+            }
+        }
+
+        public async Task<string> GetMetadataAsync(string appName, string processName, string taskName)
+        {
+            try
+            {
+                await _dbRepo.OpenConnectionAsync(appName);
+                string escapedProcessName = EscapeSqlLiteral(processName).ToLowerInvariant();
+                string escapedTaskName = EscapeSqlLiteral(taskName).ToLowerInvariant();
+                string sql = $"SELECT DataFields FROM AxProcessDef WHERE LOWER(ProcessName) = '{escapedProcessName}' AND LOWER(TaskName) = '{escapedTaskName}'";
+                DataTable table = await _dbRepo.ExecuteQueryAsync(sql);
+                return table != null && table.Rows.Count > 0
+                    ? table.Rows[0]["DataFields"]?.ToString() ?? string.Empty
+                    : string.Empty;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Error retrieving metadata for process {ProcessName}, task {TaskName}", processName, taskName);
+                throw;
             }
             finally
             {
