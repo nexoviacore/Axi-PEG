@@ -56,19 +56,25 @@ namespace AxPeg.Services
         public string MakeValidJsonString(string input)
         {
             if (string.IsNullOrEmpty(input)) return string.Empty;
-            return input
+
+            // Keep the legacy placeholder token: the Pascal caller restores it
+            // while building the XML/JSON response envelope.
+            string result = input.Trim()
+                .Replace("\r\n", "\\\\r\\\\n")
+                .Replace("\n", "\\\\n")
+                .Replace("\r", "\\\\r")
                 .Replace("\\", "\\\\")
-                .Replace("\"", "\\\"")
-                .Replace("\n", "\\n")
-                .Replace("\r", "\\r")
-                .Replace("\t", "\\t");
+                .Replace("\"", "^^dq");
+
+            return result;
         }
 
         public string RemoveSplitCharAndMakeValidJsonStr(string input)
         {
             if (string.IsNullOrEmpty(input)) return string.Empty;
-            // Legacy Delphi logic replaces custom split character sequences (e.g. `^` or `~`)
-            return MakeValidJsonString(input.Replace("^", "").Replace("~", ""));
+            return input
+                .Replace("}*$*{", ",")
+                .Replace("}#$#{", ",");
         }
 
         public async Task<string> LoadXMLDataFromWSAsync(string xml)

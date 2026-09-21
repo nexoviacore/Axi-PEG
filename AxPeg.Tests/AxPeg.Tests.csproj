@@ -19,4 +19,10 @@
     <ProjectReference Include="..\AxPeg.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="AxExtend">
+      <HintPath>..\..\AxExtend\AxExtend.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>
