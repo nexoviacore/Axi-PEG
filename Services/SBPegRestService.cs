@@ -4,6 +4,8 @@ using System.Xml.Linq;
 using System.Threading.Tasks;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Linq;
+using System.Xml;
 using AxExtend.Interface;
 using AxPeg.Services.Interfaces;
 using AxPeg.Exceptions;
@@ -98,27 +100,163 @@ namespace AxPeg.Services
             {
                 if (string.IsNullOrWhiteSpace(json)) return string.Empty;
 
-                var node = JsonNode.Parse(json);
-                var xmlBuilder = new StringBuilder();
-                xmlBuilder.Append("<root>");
-
-                if (node is JsonObject obj)
+                if (JsonNode.Parse(json) is not JsonObject jsonMain || jsonMain.Count == 0)
                 {
-                    foreach (var property in obj)
+                    return string.Empty;
+                }
+
+                var sections = jsonMain.ToList();
+                var transactionValues = sections[0].Value as JsonObject ?? new JsonObject();
+                var transaction = new XElement("transaction");
+                foreach (var property in transactionValues)
+                {
+                    if (property.Value is not JsonObject && property.Value is not JsonArray)
                     {
-                        string val = property.Value?.ToString() ?? string.Empty;
-                        xmlBuilder.Append($"<{property.Key}>{System.Security.SecurityElement.Escape(val)}</{property.Key}>");
+                        transaction.SetAttributeValue(ToXmlName(property.Key), GetJsonText(property.Value));
                     }
                 }
-                xmlBuilder.Append("</root>");
 
-                return await Task.FromResult(xmlBuilder.ToString());
+                bool containsAxProps = false;
+                foreach (var section in sections.Skip(1))
+                {
+                    if (section.Value is not JsonObject connectionValues)
+                    {
+                        continue;
+                    }
+
+                    string sectionName = ToXmlName(section.Key);
+                    containsAxProps |= string.Equals(section.Key, "axprops", StringComparison.OrdinalIgnoreCase);
+                    var connection = new XElement(sectionName);
+                    foreach (var property in connectionValues)
+                    {
+                        connection.Add(new XElement(ToXmlName(property.Key), GetJsonText(property.Value)));
+                    }
+                    transaction.Add(connection);
+                }
+
+                AddSaveDataNodes(transaction, transactionValues);
+                if (!containsAxProps)
+                {
+                    transaction.Add(CreateDefaultAxProps());
+                }
+
+                return await Task.FromResult(new XDocument(transaction).ToString(SaveOptions.DisableFormatting));
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "Failed to convert JSON payload to XML Document format.");
                 return string.Empty;
             }
+        }
+
+        private static void AddSaveDataNodes(XElement transaction, JsonObject transactionValues)
+        {
+            if (transactionValues["recdata"] is not JsonArray recData)
+            {
+                return;
+            }
+
+            var data = new XElement("data");
+            data.SetAttributeValue("transid", GetJsonText(transactionValues["transid"]));
+            data.SetAttributeValue("recordid", GetJsonText(transactionValues["recordid"]));
+
+            foreach (JsonNode? recDataEntry in recData)
+            {
+                if (recDataEntry is not JsonObject dataContainer)
+                {
+                    continue;
+                }
+
+                foreach (var dataCollection in dataContainer)
+                {
+                    if (dataCollection.Value is not JsonArray rows)
+                    {
+                        continue;
+                    }
+
+                    foreach (JsonNode? rowNode in rows)
+                    {
+                        if (rowNode is not JsonObject rowValues)
+                        {
+                            continue;
+                        }
+
+                        string rowNo = GetJsonText(rowValues["rowno"]);
+                        var dataCollectionNode = new XElement(ToXmlName(dataCollection.Key), GetJsonText(rowValues["text"]));
+                        dataCollectionNode.SetAttributeValue("rowno", rowNo);
+                        data.Add(dataCollectionNode);
+
+                        if (rowValues["columns"] is not JsonObject columns)
+                        {
+                            continue;
+                        }
+
+                        foreach (var column in columns)
+                        {
+                            var columnNode = new XElement(ToXmlName(column.Key));
+                            columnNode.SetAttributeValue("rowno", rowNo);
+                            if (column.Value is JsonObject columnValues)
+                            {
+                                foreach (var value in columnValues)
+                                {
+                                    if (string.Equals(value.Key, "text", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        columnNode.Value = GetJsonText(value.Value);
+                                    }
+                                    else
+                                    {
+                                        columnNode.SetAttributeValue(ToXmlName(value.Key), GetJsonText(value.Value));
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                columnNode.Value = GetJsonText(column.Value);
+                            }
+                            data.Add(columnNode);
+                        }
+                    }
+                }
+            }
+
+            transaction.Add(data);
+            if (transactionValues["changedrows"] is JsonObject changedRows)
+            {
+                var changedRowsNode = new XElement("changedrows");
+                foreach (var row in changedRows)
+                {
+                    changedRowsNode.Add(new XElement(ToXmlName(row.Key), GetJsonText(row.Value)));
+                }
+                transaction.Add(changedRowsNode);
+            }
+        }
+
+        private static XElement CreateDefaultAxProps() =>
+            new XElement("axprops",
+                new XAttribute("getfrom", " "),
+                new XAttribute("setto", " "),
+                new XElement("skin", "DarkBlue"),
+                new XElement("login", "local"),
+                new XElement("lastlogin", "oracleproject"),
+                new XElement("lastusername", "admin"),
+                new XElement("licenseurl", "111.93.187.30/abtsscripts"),
+                new XElement("axhelp", "true"));
+
+        private static string ToXmlName(string name) => XmlConvert.EncodeLocalName(name);
+
+        private static string GetJsonText(JsonNode? node)
+        {
+            if (node is null)
+            {
+                return string.Empty;
+            }
+
+            if (node is JsonValue value && value.TryGetValue<string>(out string? text))
+            {
+                return text ?? string.Empty;
+            }
+
+            return node.ToJsonString();
         }
     }
 }
