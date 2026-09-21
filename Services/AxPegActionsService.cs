@@ -26,6 +26,28 @@ namespace AxPeg.Services
 
         private static string EscapeSqlLiteral(string? value) => (value ?? string.Empty).Replace("'", "''");
 
+        public async Task<string> GetUserMailIdAsync(string appName, string userName)
+        {
+            try
+            {
+                await _dbRepo.OpenConnectionAsync(appName);
+                string sql = $"SELECT Email FROM Axusers WHERE username = '{EscapeSqlLiteral(userName)}'";
+                DataTable users = await _dbRepo.ExecuteQueryAsync(sql);
+                return users != null && users.Rows.Count > 0
+                    ? users.Rows[0]["Email"]?.ToString()?.Trim() ?? string.Empty
+                    : string.Empty;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Unable to resolve workflow email address for user {UserName}", userName);
+                return string.Empty;
+            }
+            finally
+            {
+                await _dbRepo.CloseConnectionAsync();
+            }
+        }
+
         private async Task<System.Data.DataRow?> GetActiveTaskDetailsAsync(string appName, string taskId)
         {
             string sql = $"SELECT processname, taskname, tasktype, indexno, subindexno, priorindex, keyfield, keyvalue, transid FROM axactivetasks WHERE taskid = '{EscapeSqlLiteral(taskId)}'";

@@ -22,5 +22,6 @@ namespace AxPeg.Services.Interfaces
         Task<bool> IsAmendmentProcessAsync(string appName, string processName, string transId);
         Task<bool> IsAmendProcessAsync(string appName, string processName);
         Task AddRecToAxTaskDataAsync(string appName, string serviceCall, string taskId, string dataJsonString, string transId, string keyField, string keyValue);
+        Task<string> GetUserMailIdAsync(string appName, string userName);
     }
 }

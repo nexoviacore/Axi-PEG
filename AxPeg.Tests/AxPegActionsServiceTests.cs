@@ -99,6 +99,23 @@ public class AxPegActionsServiceTests
         Assert.False(saveData.TryGetProperty("input", out _));
     }
 
+    [Fact]
+    public async Task GetUserMailIdAsync_reads_and_trims_the_axusers_email()
+    {
+        var users = new DataTable();
+        users.Columns.Add("Email");
+        users.Rows.Add("  reviewer@example.test  ");
+        var repository = new Mock<IStoreDataRepository>();
+        repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
+        repository.Setup(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(users);
+        var service = new AxPegActionsService(repository.Object, new Mock<IRabbitMQPublisher>().Object, new Mock<IEmailService>().Object);
+
+        string email = await service.GetUserMailIdAsync("app", "reviewer");
+
+        Assert.Equal("reviewer@example.test", email);
+        repository.Verify(x => x.ExecuteQueryAsync("SELECT Email FROM Axusers WHERE username = 'reviewer'"), Times.Once);
+    }
+
     private static DataTable CreateTaskDetails()
     {
         var table = new DataTable();
