@@ -1,9 +1,12 @@
 using System;
 using System.Data;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using AxPeg.Services.Interfaces;
 using AxPeg.Repositories.Interfaces;
 using AxPeg.Lib.Interfaces;
+using AxPeg.Exceptions;
 using Serilog;
 
 namespace AxPeg.Services
@@ -379,8 +382,28 @@ namespace AxPeg.Services
         public async Task<string> GetSaveFormPayLoadAsync(string appName, string inputJson, string transId, string recData)
         {
             Log.Information("Generating save form payload for transId {TransId}", transId);
-            string payload = $"{{\"savedata\":{{\"transid\":\"{transId}\",\"recdata\":{recData},\"input\":{inputJson}}}}}";
-            return await Task.FromResult(payload);
+            try
+            {
+                if (JsonNode.Parse(inputJson) is not JsonObject saveData)
+                {
+                    throw new ArgumentException("Save-form input must be a JSON object.", nameof(inputJson));
+                }
+
+                JsonNode? recDataNode = JsonNode.Parse(recData);
+                if (recDataNode is null)
+                {
+                    throw new ArgumentException("Save-form recdata must be valid JSON.", nameof(recData));
+                }
+
+                saveData["transid"] = transId;
+                saveData["recdata"] = recDataNode;
+                return await Task.FromResult(new JsonObject { ["savedata"] = saveData }.ToJsonString());
+            }
+            catch (JsonException ex)
+            {
+                Log.Error(ex, "Invalid JSON while generating save form payload for transId {TransId}", transId);
+                throw new PegException("Save-form payload contains invalid JSON.", ex);
+            }
         }
 
         public async Task<string> SaveFormAsync(string appName, string payload, string transId, string serviceCall)

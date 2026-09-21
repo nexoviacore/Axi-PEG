@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Repositories.Interfaces;
 using AxPeg.Services;
@@ -73,6 +74,29 @@ public class AxPegActionsServiceTests
         Assert.True(result);
         repository.Verify(x => x.CommitTransactionAsync(), Times.Once);
         repository.Verify(x => x.RollbackTransactionAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetSaveFormPayLoadAsync_replaces_legacy_transid_and_recdata_before_wrapping()
+    {
+        var service = new AxPegActionsService(
+            new Mock<IStoreDataRepository>().Object,
+            new Mock<IRabbitMQPublisher>().Object,
+            new Mock<IEmailService>().Object);
+
+        string payload = await service.GetSaveFormPayLoadAsync(
+            "app",
+            "{\"username\":\"admin\",\"transid\":\"old\",\"recdata\":{\"old\":true}}",
+            "sales",
+            "[{\"dc1\":[]}]"
+        );
+
+        using JsonDocument document = JsonDocument.Parse(payload);
+        JsonElement saveData = document.RootElement.GetProperty("savedata");
+        Assert.Equal("admin", saveData.GetProperty("username").GetString());
+        Assert.Equal("sales", saveData.GetProperty("transid").GetString());
+        Assert.Equal("dc1", saveData.GetProperty("recdata")[0].EnumerateObject().Single().Name);
+        Assert.False(saveData.TryGetProperty("input", out _));
     }
 
     private static DataTable CreateTaskDetails()
