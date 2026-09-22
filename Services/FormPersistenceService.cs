@@ -95,6 +95,39 @@ namespace AxPeg.Services
             }
         }
 
+        public async Task CancelTransAsync(string appName, string primaryTableName, double recordId, string userName, string remarks)
+        {
+            ValidateIdentifier(primaryTableName);
+            if (recordId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(recordId), "A persisted record id is required to cancel a transaction.");
+            }
+
+            string idColumn = GetIdColumn(primaryTableName);
+            await _repository.OpenConnectionAsync(appName);
+            await _repository.BeginTransactionAsync();
+            try
+            {
+                int affected = await _repository.ExecuteNonQueryAsync(
+                    $"UPDATE {primaryTableName} SET cancel = 'T', cancelremarks = '{EscapeSql(remarks)}', username = '{EscapeSql(userName)}', modifiedon = CURRENT_TIMESTAMP WHERE {idColumn} = {ToNumber(recordId)}");
+                if (affected == 0)
+                {
+                    throw new InvalidOperationException($"Cannot cancel {primaryTableName} record {recordId}: record was not found.");
+                }
+
+                await _repository.CommitTransactionAsync();
+            }
+            catch
+            {
+                await _repository.RollbackTransactionAsync();
+                throw;
+            }
+            finally
+            {
+                await _repository.CloseConnectionAsync();
+            }
+        }
+
         private async Task<double> GetNextRecordIdAsync(string tableName, string idColumn)
         {
             var table = await _repository.ExecuteQueryAsync($"SELECT COALESCE(MAX({idColumn}), 0) + 1 FROM {tableName}");
@@ -121,6 +154,7 @@ namespace AxPeg.Services
             if (string.IsNullOrWhiteSpace(identifier) || !IdentifierPart.IsMatch(identifier)) throw new ArgumentException($"Invalid database identifier: {identifier}");
         }
         private static string ToNumber(double value) => value.ToString(CultureInfo.InvariantCulture);
+        private static string EscapeSql(string value) => (value ?? string.Empty).Replace("'", "''");
         private static string ToSqlValue(FieldRecord field)
         {
             if ((string.Equals(field.DataType, "n", StringComparison.OrdinalIgnoreCase) || string.Equals(field.DataType, "i", StringComparison.OrdinalIgnoreCase)) &&

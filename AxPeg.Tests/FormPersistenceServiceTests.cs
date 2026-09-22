@@ -56,4 +56,20 @@ public class FormPersistenceServiceTests
         Assert.Equal(5, result.RecordIds["orders:1"]);
         repository.Verify(x => x.ExecuteNonQueryAsync("INSERT INTO orders (ordersid, description) VALUES (5, 'new')"), Times.Once);
     }
+
+    [Fact]
+    public async Task CancelTransAsync_marks_primary_record_cancelled_in_one_transaction()
+    {
+        var repository = new Mock<IStoreDataRepository>();
+        repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
+        repository.Setup(x => x.ExecuteNonQueryAsync(It.IsAny<string>())).ReturnsAsync(1);
+        var service = new FormPersistenceService(repository.Object);
+
+        await service.CancelTransAsync("app", "orders", 42, "O'Brien", "customer's request");
+
+        repository.Verify(x => x.BeginTransactionAsync(), Times.Once);
+        repository.Verify(x => x.ExecuteNonQueryAsync("UPDATE orders SET cancel = 'T', cancelremarks = 'customer''s request', username = 'O''Brien', modifiedon = CURRENT_TIMESTAMP WHERE ordersid = 42"), Times.Once);
+        repository.Verify(x => x.CommitTransactionAsync(), Times.Once);
+        repository.Verify(x => x.RollbackTransactionAsync(), Times.Never);
+    }
 }
