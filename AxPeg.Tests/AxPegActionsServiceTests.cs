@@ -3,6 +3,7 @@ using System.Text.Json;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Repositories.Interfaces;
 using AxPeg.Services;
+using AxPeg.Services.Interfaces;
 using Moq;
 using Xunit;
 
@@ -114,6 +115,31 @@ public class AxPegActionsServiceTests
 
         Assert.Equal("reviewer@example.test", email);
         repository.Verify(x => x.ExecuteQueryAsync("SELECT Email FROM Axusers WHERE username = 'reviewer'"), Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveFormAsync_persists_legacy_field_records()
+    {
+        var persistence = new Mock<IFormPersistenceService>();
+        persistence.Setup(x => x.StoreTransAsync("app", "orders", It.IsAny<IReadOnlyCollection<AxPeg.Dtos.FieldRecord>>()))
+            .ReturnsAsync(new AxPeg.Dtos.FormPersistenceResult
+            {
+                RecordIds = new Dictionary<string, double> { ["orders:1"] = 42 }
+            });
+        var service = new AxPegActionsService(
+            new Mock<IStoreDataRepository>().Object,
+            new Mock<IRabbitMQPublisher>().Object,
+            new Mock<IEmailService>().Object,
+            persistence.Object);
+
+        string result = await service.SaveFormAsync("app", """
+            {"savedata":{"primarytable":"orders","fieldrecords":[{"tableName":"orders","fieldName":"status","value":"new","rowNo":1}]}}
+            """, "sales", "approve");
+
+        using JsonDocument response = JsonDocument.Parse(result);
+        Assert.Equal("success", response.RootElement.GetProperty("status").GetString());
+        Assert.Equal(42, response.RootElement.GetProperty("recordids").GetProperty("orders:1").GetDouble());
+        persistence.Verify(x => x.StoreTransAsync("app", "orders", It.Is<IReadOnlyCollection<AxPeg.Dtos.FieldRecord>>(fields => fields.Count == 1)), Times.Once);
     }
 
     private static DataTable CreateTaskDetails()

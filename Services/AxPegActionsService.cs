@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ using AxPeg.Services.Interfaces;
 using AxPeg.Repositories.Interfaces;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Exceptions;
+using AxPeg.Dtos;
 using Serilog;
 
 namespace AxPeg.Services
@@ -16,12 +18,14 @@ namespace AxPeg.Services
         private readonly IStoreDataRepository _dbRepo;
         private readonly IRabbitMQPublisher _rmqPublisher;
         private readonly IEmailService _emailService;
+        private readonly IFormPersistenceService? _formPersistence;
 
-        public AxPegActionsService(IStoreDataRepository dbRepo, IRabbitMQPublisher rmqPublisher, IEmailService emailService)
+        public AxPegActionsService(IStoreDataRepository dbRepo, IRabbitMQPublisher rmqPublisher, IEmailService emailService, IFormPersistenceService? formPersistence = null)
         {
             _dbRepo = dbRepo;
             _rmqPublisher = rmqPublisher;
             _emailService = emailService;
+            _formPersistence = formPersistence;
         }
 
         private static string EscapeSqlLiteral(string? value) => (value ?? string.Empty).Replace("'", "''");
@@ -41,10 +45,6 @@ namespace AxPeg.Services
             {
                 Log.Error(ex, "Unable to resolve workflow email address for user {UserName}", userName);
                 return string.Empty;
-            }
-            finally
-            {
-                await _dbRepo.CloseConnectionAsync();
             }
         }
 
@@ -432,18 +432,44 @@ namespace AxPeg.Services
         {
             try
             {
-                await _dbRepo.OpenConnectionAsync(appName);
                 Log.Information("Saving form for transId {TransId} via service {ServiceCall}", transId, serviceCall);
-                return "{\"status\":\"success\",\"msg\":\"SaveForm completed successfully.\"}";
+                if (JsonNode.Parse(payload) is not JsonObject root || root["savedata"] is not JsonObject saveData)
+                {
+                    throw new PegException("Save-form payload must contain a savedata object.");
+                }
+
+                string primaryTableName = saveData["primarytable"]?.GetValue<string>() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(primaryTableName))
+                {
+                    throw new PegException("Save-form payload must specify primarytable.");
+                }
+
+                if (saveData["fieldrecords"] is not JsonArray fieldRecordsNode)
+                {
+                    throw new PegException("Save-form payload must contain fieldrecords for StoreData persistence.");
+                }
+
+                var fieldRecords = fieldRecordsNode.Deserialize<List<FieldRecord>>(new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }) ?? new List<FieldRecord>();
+                if (_formPersistence is null)
+                {
+                    throw new PegException("StoreData persistence service is not available.");
+                }
+
+                FormPersistenceResult result = await _formPersistence.StoreTransAsync(appName, primaryTableName, fieldRecords);
+                return new JsonObject
+                {
+                    ["status"] = "success",
+                    ["msg"] = "Form data saved successfully.",
+                    ["recordids"] = JsonSerializer.SerializeToNode(result.RecordIds)
+                }.ToJsonString();
             }
             catch (Exception ex)
             {
                 Log.Error(ex, "Error saving form for transId {TransId}", transId);
                 return $"{{\"status\":\"failed\",\"msg\":\"{ex.Message}\"}}";
-            }
-            finally
-            {
-                await _dbRepo.CloseConnectionAsync();
             }
         }
 
