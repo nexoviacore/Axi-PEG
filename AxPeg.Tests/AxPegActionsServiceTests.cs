@@ -142,6 +142,26 @@ public class AxPegActionsServiceTests
         persistence.Verify(x => x.StoreTransAsync("app", "orders", It.Is<IReadOnlyCollection<AxPeg.Dtos.FieldRecord>>(fields => fields.Count == 1)), Times.Once);
     }
 
+    [Fact]
+    public async Task CheckTaskAsync_persists_status_history_and_user_data_together()
+    {
+        var repository = new Mock<IStoreDataRepository>();
+        var publisher = new Mock<IRabbitMQPublisher>();
+        repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
+        repository.Setup(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(CreateTaskDetails());
+        repository.Setup(x => x.ExecuteNonQueryAsync(It.IsAny<string>())).ReturnsAsync(1);
+        publisher.Setup(x => x.PushToQueueAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
+        var service = new AxPegActionsService(repository.Object, publisher.Object, new Mock<IEmailService>().Object);
+
+        bool result = await service.CheckTaskAsync("app", "task-1", "reviewer", "checked", "{\"answer\":true}");
+
+        Assert.True(result);
+        repository.Verify(x => x.BeginTransactionAsync(), Times.Once);
+        repository.Verify(x => x.CommitTransactionAsync(), Times.Once);
+        repository.Verify(x => x.ExecuteNonQueryAsync(It.Is<string>(sql => sql.Contains("status = 'Checked'", StringComparison.Ordinal))), Times.Once);
+        repository.Verify(x => x.ExecuteNonQueryAsync(It.Is<string>(sql => sql.Contains("INSERT INTO AxActiveTaskData", StringComparison.Ordinal))), Times.Once);
+    }
+
     private static DataTable CreateTaskDetails()
     {
         var table = new DataTable();
