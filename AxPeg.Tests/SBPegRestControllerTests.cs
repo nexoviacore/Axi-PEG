@@ -116,5 +116,29 @@ namespace AxPeg.Tests
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
+
+        [Fact]
+        public async Task Skip_InvokesGroupedTaskSkip_WhenRequestIsComplete()
+        {
+            _mockActionsService.Setup(x => x.SkipAndUpdateAllOtherTasksWithSameIndexAsync(
+                "TestApp", "TestProcess", "TestTask", "trn", "2"))
+                .Returns(Task.CompletedTask);
+
+            var client = _factory.CreateClient();
+            var request = new SkipRequest
+            {
+                AppName = "TestApp",
+                ProcessName = "TestProcess",
+                TaskName = "TestTask",
+                TransId = "trn",
+                CurrentIndex = "2"
+            };
+
+            var response = await client.PostAsJsonAsync("/api/v1/SBPegRest/Skip", request);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            _mockActionsService.Verify(x => x.SkipAndUpdateAllOtherTasksWithSameIndexAsync(
+                "TestApp", "TestProcess", "TestTask", "trn", "2"), Times.Once);
+        }
     }
 }

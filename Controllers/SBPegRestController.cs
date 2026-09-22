@@ -74,6 +74,21 @@ namespace AxPeg.Controllers
             return BadRequest(ServiceResponse<bool>.Fail("Failed to return task."));
         }
 
+        [HttpPost("Skip")]
+        public async Task<IActionResult> Skip([FromBody] SkipRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.AppName) || string.IsNullOrWhiteSpace(request.ProcessName) ||
+                string.IsNullOrWhiteSpace(request.TaskName) || string.IsNullOrWhiteSpace(request.TransId) ||
+                string.IsNullOrWhiteSpace(request.CurrentIndex))
+            {
+                return BadRequest(ServiceResponse<bool>.Fail("AppName, ProcessName, TaskName, TransId, and CurrentIndex are required."));
+            }
+
+            await _actionsService.SkipAndUpdateAllOtherTasksWithSameIndexAsync(
+                request.AppName, request.ProcessName, request.TaskName, request.TransId, request.CurrentIndex);
+            return Ok(ServiceResponse<bool>.Ok(true, "Related tasks skipped successfully."));
+        }
+
         [HttpGet("IsV2Process")]
         public async Task<IActionResult> IsV2Process([FromQuery] string appName, [FromQuery] string processName)
         {
