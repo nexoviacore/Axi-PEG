@@ -144,6 +144,50 @@ namespace AxPeg.Services
             return retained;
         }
 
+        public async Task<IReadOnlyList<FieldRecord>> LoadTransAsync(string appName, string primaryTableName, double recordId, int frameNo = 0, int rowNo = 1)
+        {
+            ValidateIdentifier(primaryTableName);
+            if (recordId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(recordId), "A persisted record id is required to load a transaction.");
+            }
+
+            string idColumn = GetIdColumn(primaryTableName);
+            await _repository.OpenConnectionAsync(appName);
+            try
+            {
+                var table = await _repository.ExecuteQueryAsync($"SELECT * FROM {primaryTableName} WHERE {idColumn} = {ToNumber(recordId)}");
+                if (table.Rows.Count == 0)
+                {
+                    throw new InvalidOperationException($"Cannot load {primaryTableName} record {recordId}: record was not found.");
+                }
+
+                var fields = new List<FieldRecord>();
+                foreach (System.Data.DataColumn column in table.Columns)
+                {
+                    object value = table.Rows[0][column];
+                    fields.Add(new FieldRecord
+                    {
+                        TableName = primaryTableName,
+                        FieldName = column.ColumnName,
+                        DataType = GetDataType(column.DataType),
+                        FrameNo = frameNo,
+                        RowNo = rowNo,
+                        RecordId = recordId,
+                        IdValue = recordId,
+                        Value = value == DBNull.Value ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
+                        OldValue = value == DBNull.Value ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
+                        OldIdValue = recordId
+                    });
+                }
+                return fields;
+            }
+            finally
+            {
+                await _repository.CloseConnectionAsync();
+            }
+        }
+
         private async Task<double> GetNextRecordIdAsync(string tableName, string idColumn)
         {
             var table = await _repository.ExecuteQueryAsync($"SELECT COALESCE(MAX({idColumn}), 0) + 1 FROM {tableName}");
@@ -171,6 +215,8 @@ namespace AxPeg.Services
         }
         private static string ToNumber(double value) => value.ToString(CultureInfo.InvariantCulture);
         private static string EscapeSql(string value) => (value ?? string.Empty).Replace("'", "''");
+        private static string GetDataType(Type type) =>
+            type == typeof(int) || type == typeof(long) || type == typeof(short) || type == typeof(float) || type == typeof(double) || type == typeof(decimal) ? "n" : "c";
         private static string ToSqlValue(FieldRecord field)
         {
             if ((string.Equals(field.DataType, "n", StringComparison.OrdinalIgnoreCase) || string.Equals(field.DataType, "i", StringComparison.OrdinalIgnoreCase)) &&

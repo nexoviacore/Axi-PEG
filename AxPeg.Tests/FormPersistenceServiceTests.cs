@@ -90,4 +90,26 @@ public class FormPersistenceServiceTests
         Assert.Equal("saved", field.OldValue);
         Assert.Equal(7, field.OldIdValue);
     }
+
+    [Fact]
+    public async Task LoadTransAsync_reconstructs_field_records_from_primary_table_row()
+    {
+        var row = new DataTable();
+        row.Columns.Add("ordersid", typeof(double));
+        row.Columns.Add("status", typeof(string));
+        row.Rows.Add(42d, "saved");
+        var repository = new Mock<IStoreDataRepository>();
+        repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
+        repository.Setup(x => x.ExecuteQueryAsync("SELECT * FROM orders WHERE ordersid = 42")).ReturnsAsync(row);
+        var service = new FormPersistenceService(repository.Object);
+
+        IReadOnlyList<FieldRecord> fields = await service.LoadTransAsync("app", "orders", 42, frameNo: 3, rowNo: 1);
+
+        Assert.Equal(2, fields.Count);
+        FieldRecord status = Assert.Single(fields, field => field.FieldName == "status");
+        Assert.Equal("saved", status.Value);
+        Assert.Equal("saved", status.OldValue);
+        Assert.Equal(42, status.RecordId);
+        Assert.Equal(3, status.FrameNo);
+    }
 }
