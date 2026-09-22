@@ -89,6 +89,15 @@ namespace AxPeg.Controllers
             return Ok(ServiceResponse<bool>.Ok(true, "Related tasks skipped successfully."));
         }
 
+        [HttpPost("Check")]
+        public async Task<IActionResult> Check([FromBody] CheckRequest request)
+        {
+            bool success = await _actionsService.CheckTaskAsync(request.AppName, request.TaskId, request.UserName, request.Comments, request.UserData);
+            return success
+                ? Ok(ServiceResponse<bool>.Ok(true, "Task checked successfully."))
+                : BadRequest(ServiceResponse<bool>.Fail("Failed to check task."));
+        }
+
         [HttpGet("IsV2Process")]
         public async Task<IActionResult> IsV2Process([FromQuery] string appName, [FromQuery] string processName)
         {

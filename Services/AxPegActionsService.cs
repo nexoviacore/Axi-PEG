@@ -147,6 +147,55 @@ namespace AxPeg.Services
             }
         }
 
+        public async Task<bool> CheckTaskAsync(string appName, string taskId, string userName, string comments, string userData)
+        {
+            try
+            {
+                await _dbRepo.OpenConnectionAsync(appName);
+                DataRow? taskDetails = await GetActiveTaskDetailsAsync(appName, taskId);
+                await _dbRepo.BeginTransactionAsync();
+                int rows = await _dbRepo.ExecuteNonQueryAsync(
+                    $"UPDATE axactivetasks SET status = 'Checked', approvedby = '{EscapeSqlLiteral(userName)}', approvedon = CURRENT_TIMESTAMP, comments = '{EscapeSqlLiteral(comments)}' WHERE taskid = '{EscapeSqlLiteral(taskId)}' AND status = 'Active'");
+                if (rows == 0)
+                {
+                    await RollbackTransactionQuietlyAsync();
+                    return false;
+                }
+
+                if (taskDetails != null)
+                {
+                    string transId = taskDetails["transid"]?.ToString() ?? string.Empty;
+                    string keyField = taskDetails["keyfield"]?.ToString() ?? string.Empty;
+                    string keyValue = taskDetails["keyvalue"]?.ToString() ?? string.Empty;
+                    string processName = taskDetails["processname"]?.ToString() ?? string.Empty;
+                    string taskName = taskDetails["taskname"]?.ToString() ?? string.Empty;
+                    string taskType = taskDetails["tasktype"]?.ToString() ?? string.Empty;
+                    string indexNo = taskDetails["indexno"]?.ToString() ?? "1";
+                    string subIndexNo = taskDetails["subindexno"]?.ToString() ?? "1";
+                    string priorIndex = taskDetails["priorindex"]?.ToString() ?? "0";
+                    await InsertActiveTaskStatusAsync(appName, taskId, transId, keyField, keyValue, "checked", userName, processName, taskName, comments, taskType, indexNo, subIndexNo, priorIndex);
+                    if (!string.IsNullOrWhiteSpace(userData))
+                    {
+                        await _dbRepo.ExecuteNonQueryAsync($"INSERT INTO AxActiveTaskData (EventDateTime, TaskId, Transid, KeyField, KeyValue, DataValues) VALUES (CURRENT_TIMESTAMP, '{EscapeSqlLiteral(taskId)}', '{EscapeSqlLiteral(transId)}', '{EscapeSqlLiteral(keyField)}', '{EscapeSqlLiteral(keyValue)}', '{EscapeSqlLiteral(userData)}')");
+                    }
+                }
+
+                await _dbRepo.CommitTransactionAsync();
+                await PublishActionNotificationAsync(appName, $"{{\"taskId\":\"{taskId}\",\"action\":\"Check\",\"user\":\"{userName}\"}}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await RollbackTransactionQuietlyAsync();
+                Log.Error(ex, "Failed to check task {TaskId}", taskId);
+                return false;
+            }
+            finally
+            {
+                await _dbRepo.CloseConnectionAsync();
+            }
+        }
+
         public async Task<bool> RejectTaskAsync(string appName, string taskId, string userName, string comments)
         {
             try
