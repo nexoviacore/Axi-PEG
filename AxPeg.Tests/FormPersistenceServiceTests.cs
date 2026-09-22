@@ -72,4 +72,22 @@ public class FormPersistenceServiceTests
         repository.Verify(x => x.CommitTransactionAsync(), Times.Once);
         repository.Verify(x => x.RollbackTransactionAsync(), Times.Never);
     }
+
+    [Fact]
+    public void EndSave_removes_deleted_rows_and_refreshes_persisted_field_state()
+    {
+        var service = new FormPersistenceService(new Mock<IStoreDataRepository>().Object);
+        var retained = new FieldRecord { TableName = "orders", FieldName = "status", RowNo = 1, Value = "saved", IdValue = 7 };
+        var deleted = new FieldRecord { TableName = "orders", FieldName = "description", RowNo = -1, Value = "removed" };
+
+        IReadOnlyList<FieldRecord> result = service.EndSave(new[] { retained, deleted }, new FormPersistenceResult
+        {
+            RecordIds = new Dictionary<string, double> { ["orders:1"] = 42 }
+        });
+
+        FieldRecord field = Assert.Single(result);
+        Assert.Equal(42, field.RecordId);
+        Assert.Equal("saved", field.OldValue);
+        Assert.Equal(7, field.OldIdValue);
+    }
 }

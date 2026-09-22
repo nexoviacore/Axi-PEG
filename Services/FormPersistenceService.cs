@@ -128,6 +128,22 @@ namespace AxPeg.Services
             }
         }
 
+        public IReadOnlyList<FieldRecord> EndSave(IReadOnlyCollection<FieldRecord> fields, FormPersistenceResult persistenceResult)
+        {
+            var retained = new List<FieldRecord>();
+            foreach (FieldRecord field in fields.Where(field => field.RowNo >= 0))
+            {
+                if (persistenceResult.RecordIds.TryGetValue($"{field.TableName}:{field.RowNo}", out double recordId))
+                {
+                    field.RecordId = recordId;
+                }
+                field.OldValue = field.Value;
+                field.OldIdValue = field.IdValue;
+                retained.Add(field);
+            }
+            return retained;
+        }
+
         private async Task<double> GetNextRecordIdAsync(string tableName, string idColumn)
         {
             var table = await _repository.ExecuteQueryAsync($"SELECT COALESCE(MAX({idColumn}), 0) + 1 FROM {tableName}");
