@@ -1,0 +1,74 @@
+using System;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+
+namespace AxPeg.Services.Peg.Actions
+{
+    /// <summary>
+    /// The Axpert form runtime the actions drive (TASBDataObj, TDbCall, TStoreData, TProfitEval,
+    /// TStructDef). That runtime is the uStoredata 2.pas migration; until it exists the default
+    /// implementation refuses, so an action never records a status without saving the form data
+    /// it was given.
+    /// </summary>
+    public interface IPegFormRuntime
+    {
+        /// <summary>TstructDef.Create(AxProvider, transid, '', '').</summary>
+        Task<PegStructInfo> LoadStructAsync(string transId);
+
+        /// <summary>ASBDataObj.CreateAndSetDbCall(transid, '') + CreateMapObjects.</summary>
+        Task<IPegFormSession> CreateSessionAsync(string transId);
+    }
+
+    /// <summary>One TDbCall: a loaded transaction with its parser and store data.</summary>
+    public interface IPegFormSession
+    {
+        /// <summary>dbCall.Transid.</summary>
+        string TransId { get; }
+
+        /// <summary>dbCall.storedata.TransType.</summary>
+        string StoreTransType { get; }
+
+        /// <summary>dbCall.storedata.LastSavedRecordId.</summary>
+        double LastSavedRecordId { get; }
+
+        /// <summary>dbCall.Parser is assigned.</summary>
+        bool HasParser { get; }
+
+        /// <summary>dbCall.Parser.Evaluate(expr); dbCall.Parser.Value.</summary>
+        string Evaluate(string expression);
+
+        /// <summary>dbCall.Parser.GetVarValue(name).</summary>
+        string GetVarValue(string name);
+
+        /// <summary>dbCall.Parser.RegisterVar(name, type, value).</summary>
+        void RegisterVar(string name, char type, string value);
+
+        /// <summary>dbCall.storedata.GetFieldValue(name, rowNo).</summary>
+        string GetFieldValue(string fieldName, int rowNo);
+
+        /// <summary>dbCall.LoadData(recordId).</summary>
+        Task LoadDataAsync(double recordId);
+
+        /// <summary>
+        /// ASBDataObj.XMLDoc := xml; CreateActionObj(transid, 'tstructs'), then, when
+        /// <paramref name="submitClientValues"/>, RemoveDeletedWebRowsFromStoreDate and
+        /// SubmitClientValuesToSDForPEG.
+        /// </summary>
+        Task SubmitAsync(XDocument transactionXml, bool submitClientValues);
+
+        /// <summary>
+        /// CallValidateAndSave: validates and saves the store data with PEG and amendment
+        /// re-initiation suppressed (unless <paramref name="initPEG"/>), and returns ASBDataObj.GetJSON.
+        /// </summary>
+        Task<string> ValidateAndSaveAsync(bool initPEG, bool splitResult);
+    }
+
+    public sealed class PendingPegFormRuntime : IPegFormRuntime
+    {
+        private const string Message = "The Axpert form runtime (uStoredata 2.pas: TASBDataObj/TDbCall/TStructDef) has not been migrated.";
+
+        public Task<PegStructInfo> LoadStructAsync(string transId) => throw new NotSupportedException(Message);
+
+        public Task<IPegFormSession> CreateSessionAsync(string transId) => throw new NotSupportedException(Message);
+    }
+}

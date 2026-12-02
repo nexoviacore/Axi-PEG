@@ -25,6 +25,15 @@ namespace AxPeg.Services.Peg
         /// <summary>Logged-in user (structdef.axprovider.dbm.gf.UserName).</summary>
         public string UserName { get; set; } = string.Empty;
 
+        /// <summary>The Axpert application of the session (dbm.connection.ConnectionName).</summary>
+        public string AppName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The form runtime of the save that started the evaluation (Object_ASBDataObj), handed
+        /// to TAxPEGActions; null when the host has none.
+        /// </summary>
+        public Actions.IPegFormSession? HostFormSession { get; set; }
+
         /// <summary>Primary table of the current form (structdef.PrimaryTable).</summary>
         public string PrimaryTable { get; set; } = string.Empty;
 

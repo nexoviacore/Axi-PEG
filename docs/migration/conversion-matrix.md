@@ -10,7 +10,8 @@ This matrix tracks the executable Pascal capabilities covered by the AxPeg behav
 | Grid, child transaction, tree, and image persistence | Pending | Pending | Ticket #4 |
 | V1 workflow evaluation and task creation | `AxPegEngine` (`CheckAxProcessDefAsync` V1 path, `PegInitAsync`, `GetNextTaskAsync`) | Ported, unreachable: `bIsPEGV2` is always true in the Pascal; classification needs business-owner approval (ADR 0012) | Engine smoke tests only. Ticket #5 |
 | PEG V2, grouped indexes, subtasks, and parameters | `AxPegEngine` (`CheckAxProcessDef_PEGV2Async`, `EVALProcessSetAsync`, `GetNextTask_PEGV2Async`, `PegInit_PEGV2Async`, task/status/process/params writers) | Ported, not yet wired into the save path | Engine smoke tests only; harness run pending. Ticket #6 |
-| Task actions and integrations | Pending | Pending | Tickets #7-13 |
+| Task actions (`uAxPEGActions 1.pas`) | `AxPegActionsEngine` (AxApprove, AxReject, AxForward, AxCheck, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, bulk/auto approval, auto forward, transfer, escalation, SaveForm) | Ported; blocked on the form runtime, uAxAmend, uPublishToRMQ and uXSMTP seams; no endpoint calls the actions yet | Actions smoke tests only. Tickets #7-13 |
+| Mail, RMQ and XML integrations | Pending | Pending | Tickets #7-13 |
 
 The complete method-level inventory will be expanded from the canonical Pascal modules as each migration slice is characterized. `uAxPEGActions 1.pas` remains the canonical action-module source until the UTF-8 duplicate is confirmed equivalent.
 
@@ -21,7 +22,7 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Reconstructed SQL:** `TAxProvider.CheckAxProcessDef` is not in the provided sources. `AxProviderCheckAxProcessDefAsync` selects the active make-type rows of `axprocessdef` / `axprocessdefv2` and must be checked against the legacy provider.
 - **Id generation:** `Gen_id` is not in the provided sources. `AxRuntime` uses the `AxPeg:GenIdSql` setting when it is configured, otherwise a time-based 15-digit id.
 - **RabbitMQ:** `uPublishToRMQ.pas` (`TPublishToRMQ`) is missing, so `PendingPegNotificationPublisher` only logs. Notifications are collected in `PegContext.PendingNotifications`.
-- **TAxPEGActions calls:** `DoAutoForwardForSameUser`, `CallPEGApproveUsingTaskId` and `DoAutoApprovalForOrphanTasks` go to `PendingPegTaskActions` until `uAxPEGActions 1.pas` is migrated.
+- **TAxPEGActions calls:** `DoAutoForwardForSameUser`, `CallPEGApproveUsingTaskId` and `DoAutoApprovalForOrphanTasks` go to `PegTaskActions`, which runs them on `AxPegActionsEngine`. Until the form runtime is migrated, the nested AxApprove fails at `PendingPegFormRuntime` before any write, and the failure is logged.
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
@@ -40,3 +41,29 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **JSON escaping:** `PegJsonObject` reproduces TJSONObject ordering and duplicate keys. How the legacy RTL escapes `/` and non-ASCII characters needs parity verification.
 - **Not wired yet:** no load endpoint calls `IsPegTaskInitiatedAsync` or `FetchAmendForLoadDataAsync`.
 
+## uAxPEGActions 1.pas - open items
+
+`Services/Peg/Actions/AxPegActionsEngine*.cs` ports every routine of TAxPEGActions. `PegActionsContext` holds the instance fields (ADR 0004). The engine runs on the caller's connection and transaction, like `AxPegEngine`.
+
+- **Form runtime missing:** TASBDataObj, TDbCall, TStoreData, TProfitEval and TStructDef come from the uStoredata 2.pas migration. They sit behind `IPegFormRuntime` / `IPegFormSession`. `PendingPegFormRuntime` raises, so an action never records a status without saving the userdata it was given. CallValidateAndSave, SaveTrans, LoadTrans, CopyTransAndSave, EndTrans and SendMail belong to that implementation.
+- **uAxAmend missing:** AcceptAmend and DiscardAmend go through `IPegAmendRuntime`. `PendingPegAmendRuntime` raises.
+- **uPublishToRMQ and uXSMTP missing:** `IPegActionsMessaging`. `PendingPegActionsMessaging` logs and skips publishing; mail returns ''.
+- **Reconstructed helper:** Axpert `GetJsonValue` is not in the sources. `PegLegacy.GetJsonValue` returns `json[section][key]` as text and '' when either is missing.
+- **AxForward and AxReturn never worked:** both set `dbm := nil` before their first query, so every legacy call raised an access violation. AxForward swallowed the error and returned nil. AxReturn raised from its except handler. The port runs both routines as written, so their behavior has no legacy evidence. **Needs business-owner confirmation** before AxForward or AxReturn is exposed.
+- **Auto forward of check tasks never worked:** AutoForwardTaskIfSameUserFound sends an `axcheck` request to AxApprove, which reads the `axapprove` section, finds no username and raises. DoAutoForwardForSameUser logs the failure. The port keeps this behavior.
+- **Unreachable or unused paths kept (ADR 0012):** the V1 paths (`bIsPEGV2` is always true), PushNotification (its callers are commented out), IsAmendmentProcess (its callers are commented out), and ChangeFormatForSplitresult, MakeValidJsonString and MakeValidXMLString.
+- **Not wired yet:** no endpoint calls the actions. `AxPegActionsService` still holds the simplified versions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
+
+Intentional parity deviations (ADR 0007):
+
+- **Caller-owned transaction:** the Pascal started, committed and rolled back its own transaction in AxReject, AxCheck, AxReturn and AxRecall. The engine runs on the caller's transaction, so those calls are dropped.
+- **Failures reach the caller:** AxForward, AxReturn and AxRecall swallowed their failures after the rollback and returned nil. They now raise, so the caller can roll back. Their validation failures still return the legacy failure JSON.
+- **Missing objects raise a clear error:** routines that dereferenced `dbCall` or `Sdef` without a check raised an access violation. They now raise an `InvalidOperationException` that names the routine.
+- **GetBulkTaskDataset** quotes and escapes each id of the comma list. The Pascal spliced the raw list into the IN clause (SQL injection).
+- **GetNextTaskForAxReturnToPriorIndex:** the Oracle fallback had an unterminated string literal. It now uses `(ToUser IS NULL)`.
+- **SkipAndUpdateAllOtherTasksWithSameGroup** returns when the group is empty, and otherwise compares the quoted value.
+- **GetNotifyDef** builds its JSON with a JSON writer and base64-encodes UTF-8.
+- **GetUserMailID** does not add a column to `axusers` (no DDL, ADR 0001). It reads EmailPassword only when the column exists.
+- **AddRecToAxActiveTasks_PEGV2** returns when the task row is missing.
+- **HasTstructData:** TJSONObject allowed duplicate keys. JsonObject keeps one pair per name, with the first value of a repeated rewritten key.
+- **GetSaveFormPayLoad** detaches the save input from its old parent before wrapping it. The Pascal gave one object two parents.
