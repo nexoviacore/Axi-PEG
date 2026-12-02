@@ -14,13 +14,6 @@ namespace AxPeg.Services.Storage
     public sealed partial class StoreData
     {
         /// <summary>
-        /// AxPEG.IsPegActiveTaskExists after InitPEG (PEG hooks group): true when the transaction
-        /// has active PEG tasks. Null means AxPEG is not assigned: the Pascal then logged it and
-        /// allowed the cancel.
-        /// </summary>
-        public Func<StoreData, Task<bool>>? IsPegActiveTaskExistsHook { get; set; }
-
-        /// <summary>
         /// CanDeleteTrans: '' when the delete control field allows the delete; otherwise the
         /// message to show (the field's value, or a message when the field is missing).
         /// </summary>
@@ -247,26 +240,6 @@ namespace AxPeg.Services.Storage
 
             CancelledTrans = true;
             CancelRemarks = rem;
-        }
-
-        /// <summary>
-        /// CanCancelTransaction: a held process (Axp_ProcessHold) can always be cancelled;
-        /// otherwise the cancel is allowed only when AxPEG finds no active task.
-        /// </summary>
-        public async Task<bool> CanCancelTransactionAsync()
-        {
-            if (IsProcessOnHold())
-            {
-                return true;
-            }
-
-            if (IsPegActiveTaskExistsHook == null)
-            {
-                Log.Debug("Storedata/CanCancelTransaction/ AxPEG is not assigned.");
-                return true;
-            }
-
-            return !await IsPegActiveTaskExistsHook(this);
         }
 
         /// <summary>The export check shared by DeleteTrans and CancelTrans (axp_parentcontrol = 2).</summary>

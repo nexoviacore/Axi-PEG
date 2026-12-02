@@ -172,13 +172,6 @@ namespace AxPeg.Services.Storage
         /// <summary>gf.bAxPegReadOnlyTrans: set by the load of a PEG-attached form.</summary>
         public bool AxPegReadOnlyTrans { get; set; }
 
-        /// <summary>
-        /// AxPEG.FetchAmendForLoadData and AxPEG.IsPegTaskInitiated (InitPEG, PEG hooks group).
-        /// Null means AxPEG is not assigned: the Pascal then logged it and went on.
-        /// </summary>
-        public Func<StoreData, Task>? FetchAmendForLoadDataHook { get; set; }
-        public Func<StoreData, Task<bool>>? IsPegTaskInitiatedHook { get; set; }
-
         /// <summary>RefreshCurrencyFld: told when AxpCurrencyDec changes a field's decimals.</summary>
         public Action<StructField>? RefreshCurrencyFld { get; set; }
 

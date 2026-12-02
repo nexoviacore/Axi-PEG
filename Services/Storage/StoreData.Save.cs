@@ -84,15 +84,6 @@ namespace AxPeg.Services.Storage
         /// <summary>axprovider.SaveImage(imgPath, fileName, table, recordId): stores an image file in its image table.</summary>
         public Func<string, string, string, double, Task>? SaveImageHook { get; set; }
 
-        /// <summary>
-        /// AxPEG calls made by the save (PEG hooks group). Null means AxPEG is not assigned:
-        /// the Pascal then logged it and went on.
-        /// </summary>
-        public Func<StoreData, Task<bool>>? HasPegActiveTasksHook { get; set; }
-        public Func<StoreData, Task>? SaveAmendHook { get; set; }
-        public Func<StoreData, Task>? CheckAxProcessDefHook { get; set; }
-        public Func<StoreData, string, Task>? CallPegApproveUsingTaskIdHook { get; set; }
-
         private bool _first;
         private ModTable? _modTable;
 
@@ -1045,50 +1036,6 @@ namespace AxPeg.Services.Storage
                 "2" => false,
                 _ => DoNotInitPeg,
             };
-        }
-
-        private async Task<bool> HasPegActiveTasksAsync()
-        {
-            if (HasPegActiveTasksHook == null)
-            {
-                Log.Debug("Storedata/HasPegActiveTasks/ AxPEG is not assigned.");
-                return false;
-            }
-
-            return await HasPegActiveTasksHook(this);
-        }
-
-        private async Task SaveAmendAsync()
-        {
-            if (SaveAmendHook == null)
-            {
-                Log.Debug("Storedata/SaveAmend/ AxPEG is not assigned.");
-                return;
-            }
-
-            await SaveAmendHook(this);
-        }
-
-        private async Task CheckAxProcessDefAsync()
-        {
-            if (CheckAxProcessDefHook == null)
-            {
-                Log.Debug("Storedata/CheckAxProcessDef/ AxPEG is not assigned.");
-                return;
-            }
-
-            await CheckAxProcessDefHook(this);
-        }
-
-        private async Task CallPegApproveUsingTaskIdAsync(string taskId)
-        {
-            if (CallPegApproveUsingTaskIdHook == null)
-            {
-                Log.Debug("Storedata/CallPEGApproveUsingTaskId/ AxPEG is not assigned.");
-                return;
-            }
-
-            await CallPegApproveUsingTaskIdHook(this, taskId);
         }
 
         // ---- Outbound and site sync (outbound group) ----------------------------------------

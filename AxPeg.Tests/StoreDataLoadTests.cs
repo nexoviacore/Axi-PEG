@@ -1,3 +1,4 @@
+using AxPeg.Services.Interfaces;
 using System.Data;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Repositories.Interfaces;
@@ -217,8 +218,10 @@ namespace AxPeg.Tests
             def.IsAmendmentEnabled = true;
             StoreData store = await CreateStore(def);
             bool amendFetched = false;
-            store.FetchAmendForLoadDataHook = _ => { amendFetched = true; return Task.CompletedTask; };
-            store.IsPegTaskInitiatedHook = _ => Task.FromResult(true);
+            var peg = new Mock<IAxPegEngine>();
+            peg.Setup(p => p.FetchAmendForLoadDataAsync(It.IsAny<AxPeg.Services.Peg.PegContext>())).Callback(() => amendFetched = true).Returns(Task.CompletedTask);
+            peg.Setup(p => p.IsPegTaskInitiatedAsync(It.IsAny<AxPeg.Services.Peg.PegContext>())).ReturnsAsync(true);
+            store.AxPeg = peg.Object;
 
             await store.LoadTransAsync(101);
 

@@ -1,3 +1,4 @@
+using AxPeg.Services.Interfaces;
 using System.Data;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Repositories.Interfaces;
@@ -159,12 +160,14 @@ namespace AxPeg.Tests
         {
             StoreData store = await CreateStore();
             store.StructDef.IsPegAttached = true;
-            store.IsPegActiveTaskExistsHook = _ => Task.FromResult(true);
+            var peg = new Mock<IAxPegEngine>();
+            peg.Setup(p => p.IsPegActiveTaskExistsAsync(It.IsAny<AxPeg.Services.Peg.PegContext>(), It.IsAny<string>())).ReturnsAsync(true);
+            store.AxPeg = peg.Object;
 
             var error = await Assert.ThrowsAsync<StoreDataException>(() => store.CancelTransAsync("duplicate"));
             Assert.StartsWith("Cancelling this transaction is not allowed.This transaction is attached to PEG", error.Message);
 
-            store.IsPegActiveTaskExistsHook = null;
+            store.AxPeg = null;
             Assert.True(await store.CanCancelTransactionAsync());
         }
 

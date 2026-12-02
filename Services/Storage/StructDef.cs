@@ -45,6 +45,9 @@ namespace AxPeg.Services.Storage
         /// <summary>HasImgPath: images are stored as files under a path (dcN_imagepath fields), not in image tables.</summary>
         public bool HasImgPath { get; set; }
 
+        /// <summary>structdef.XML: the form definition XML; PushSaveDataToQueue reads its a31 save-mode node.</summary>
+        public string Xml { get; set; } = string.Empty;
+
         /// <summary>ImgFldList: 'fieldname=type' per image field; type 'i' is not kept in an image table.</summary>
         public List<string> ImgFldList { get; } = new();
 
@@ -124,6 +127,9 @@ namespace AxPeg.Services.Storage
 
         public int FrameNo { get; set; }
         public string TableName { get; set; } = string.Empty;
+
+        /// <summary>Hidden: the field is not shown on the form (handed to AxPEG as structdef.flds).</summary>
+        public bool Hidden { get; set; }
 
         /// <summary>DataType: 'c', 'n', 'd', 't', 'i' (image) ...; lowercase.</summary>
         public string DataType { get; set; } = "c";

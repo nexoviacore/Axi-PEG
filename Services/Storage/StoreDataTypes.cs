@@ -136,6 +136,9 @@ namespace AxPeg.Services.Storage
         public string StartPath { get; set; } = string.Empty;
         public string AppName { get; set; } = string.Empty;
 
+        /// <summary>Connection.ConnectionName: the Axpert application (axpapp) of the session.</summary>
+        public string ConnectionName { get; set; } = string.Empty;
+
         /// <summary>gf.axpdataexchange: data exchange is on, so forms listed in axpexchange ('o') write outbound rows.</summary>
         public bool AxpDataExchange { get; set; }
 

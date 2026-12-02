@@ -755,31 +755,6 @@ namespace AxPeg.Services.Storage
             }
         }
 
-        // ---- PEG hooks used by the load -----------------------------------------------------
-
-        private async Task FetchAmendForLoadDataAsync()
-        {
-            Log.Debug("Storedata/Executing FetchAmendForLoadData...");
-            if (FetchAmendForLoadDataHook == null)
-            {
-                Log.Debug("Storedata/FetchAmendForLoadData/ AxPEG is not assigned.");
-                return;
-            }
-
-            await FetchAmendForLoadDataHook(this);
-        }
-
-        private async Task<bool> IsPegTaskInitiatedAsync()
-        {
-            if (IsPegTaskInitiatedHook == null)
-            {
-                Log.Debug("Storedata/IsPegTaskInitiated/ AxPEG is not assigned.");
-                return false;
-            }
-
-            return await IsPegTaskInitiatedHook(this);
-        }
-
         // ---- TField conversions -------------------------------------------------------------
 
         /// <summary>TField.AsString: null is '', numbers as FloatToStr, dates as DateTimeToStr.</summary>

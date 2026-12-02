@@ -41,7 +41,9 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
-- **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
+- **PEG engine:** TAxPEG is the injected `StoreData.AxPeg` (`IAxPegEngine`) plus a `PegContext` that InitPEG creates once per store data, as the Pascal kept one AxPEG object. Null `AxPeg` behaves like an unassigned AxPEG: each call is logged and skipped. The caller sets `AxPeg`, `SDRegVarToParser`, `ParserGetVarValue`, `ObjectAsbDataObj` and `Settings.ConnectionName`. gf.bAxPegReadOnlyTrans and gf.sAxPegStatus are `AxPegReadOnlyTrans` and `AxPegStatus`, copied to and from the context around IsPegTaskInitiated and FetchAmendForLoadData.
+- **SaveAmend not usable yet:** the engine's amendment store (uAxAmend, `TAxAmend`) is not migrated, so saving an existing record of an amendment-enabled form raises NotSupportedException. The Pascal also handed AxPEG the store data, parser object and deleted-rows node; those are not passed until uAxAmend is ported.
+- **Form XML:** PushSaveDataToQueue reads the a31 save-mode node from `StructDef.Xml` (structdef.XML).
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
@@ -97,7 +99,7 @@ Intentional parity deviations (ADR 0007):
 - **HasTstructData:** TJSONObject allowed duplicate keys. JsonObject keeps one pair per name, with the first value of a repeated rewritten key.
 - **GetSaveFormPayLoad** detaches the save input from its old parent before wrapping it. The Pascal gave one object two parents.
 
-## uStoredata 2.pas - in progress
+## uStoredata 2.pas - ported, not wired to an endpoint yet
 
 `Services/Storage/StoreData*.cs` ports TStoreData group by group. One `StoreData` instance belongs to one form session, as the Pascal object did. It runs on the caller's connection and transaction.
 
@@ -108,7 +110,7 @@ Intentional parity deviations (ADR 0007):
 | 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, UpdateNonGridRecordId, StoreParentRecordId, StoreChildTrans, CloseCursors, autogen numbering (SetAutoGenList, GetLastNo, GetPrefixFieldValue, SetPrefix, CheckAutoGen, NoAutoGen, RemoveNoAutoGen, GetUserActivePrefix, GetActivePrefix, UpdateRecIdInAutoGenData), tree links, images (SaveImages, DeleteImages, RemoveImagesForDeletedRows, DeleteAllImages, GetString, CountNumberOfAt), IsProcessOnHold | Ported; smoke tests only |
 | 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, IsTransRecord, CancelTrans, CanCancelTransaction, IsTransChanged, MakeList, SaveToHistory, SaveHistoryToDB, SaveHistoryToTable, PrepareHistoryDetails, SaveCancelRemarksToHistotyTable, SetChildTrackListToParent, GetNoofTimesModified | Ported; smoke tests only |
 | 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList, ShowProgress, SetCompanyName | Ported; smoke tests only |
-| 6. PEG hooks | InitPEG, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, IsProcessOnHold, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks | Pending |
+| 6. PEG hooks | InitPEG, RegisterFieldList, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, CanCancelTransaction, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, ReadA31NodesFromXML, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks (IsProcessOnHold is in group 3) | Ported; build only, no tests (testing via Postman) |
 
 Open items:
 
@@ -148,7 +150,10 @@ Kept as in the Pascal (behavior, not a fix):
 - Writepkt writes to `SendPkts` and `sendpkts` without the schema prefix. SendToSites matches 'sendtosite' and 'sendtransid' case-sensitively, and a site number that is not a number raises.
 - InsertinOutboundTable stamps modifiedon with the application server's clock as text, logs and ignores a failed update or insert (on Postgres the failure still aborts the caller's transaction), and does nothing for a database other than MS SQL, MySQL, Postgres and Oracle. The remote-login `open` instead of `execsql` runs the same statement.
 - SaveList appends its dump to `slist.txt` in the process's working folder.
-- - A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
+- - ConvertSDtoRapidSaveInputJSON starts a new 'rowN' object only when the row number changes, so a frame whose first row has the same number as the previous frame's last row adds its fields to the previous frame's row object and leaves its own 'dcN' empty. Deleted rows appear as 'row-1'.
+- PushSaveDataToQueue logs a form XML without a usable a31 node (including a missing savemode attribute) and sends nothing.
+- CallPEGApproveUsingTaskId leaves DoNotInitPeg set after it runs.
+- A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
 
 Intentional parity deviations (ADR 0007), group 2:
 
@@ -171,6 +176,7 @@ Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined
 - SetRowRec left the frame and screen row of a new map uninitialized. They are 0.
 - StoreTrans and UpdateNonGridRecordId read `AsGrid` and `EncryptValue` of a record with no form field (for example a table id field) and failed. Such a record is treated as not a grid row and not encrypted.
 - RefreshAutoGen was called without checking it was assigned. When the form gives none, nothing is refreshed.
+- ConvertSDtoRapidSaveInputJSON sorted FieldList without rebuilding each field's DataRows, leaving them pointing at the wrong records. It now calls AfterSort after the sort.
 - SaveToHistory dereferenced a missing field definition; it raises "Field <name> is not defined in <transid>". SaveHistoryToDB treats a record with no form field as not a grid row (row 0).
 - PrepareHistoryDetails passed uninitialised locals to SaveHistoryToDB for a new transaction; that path does not read them, so 0 is passed.
 - LoadIntoDataSet read `ParentRowDefined[n]` past the end of the string when it was shorter than the popup frame list. A missing entry reads as not 't' (the frame stores ParentRecordId).
