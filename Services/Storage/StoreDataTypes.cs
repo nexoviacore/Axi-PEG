@@ -76,6 +76,9 @@ namespace AxPeg.Services.Storage
 
         /// <summary>MDMap.DeleteRow(transtype, frameno, row).</summary>
         Task DeleteRowAsync(string transType, int frameNo, int row);
+
+        /// <summary>MDMap.Submit(transtype, delete): posts the saved rows into the mapped transactions.</summary>
+        Task SubmitAsync(string transType, bool delete);
     }
 
     /// <summary>
@@ -110,6 +113,59 @@ namespace AxPeg.Services.Storage
 
         /// <summary>gf.sqllower: the lowercase function of the database.</summary>
         public string SqlLower { get; set; } = "lower";
+
+        /// <summary>
+        /// gf.forupdate: the row-lock clause of the database. GetLastNo appends it to the
+        /// sequence query; on MS SQL it goes after the table name (a table hint).
+        /// </summary>
+        public string ForUpdate { get; set; } = " for update";
+
+        /// <summary>Connection.Driver: 'ado' with Postgres skips zeroing numeric columns of new rows.</summary>
+        public string Driver { get; set; } = string.Empty;
+
+        /// <summary>gf.PostAutoGen: auto numbers are memory numbers, assigned after the save (AutoGenData).</summary>
+        public bool PostAutoGen { get; set; }
+
+        /// <summary>gf.evalCopy: an evaluation copy, which skips the licence transaction count.</summary>
+        public bool EvalCopy { get; set; }
+
+        /// <summary>gf.remotelogin: the desktop client works through a remote server.</summary>
+        public bool RemoteLogin { get; set; }
+
+        /// <summary>gf.startpath and gf.AppName: where the desktop client caches the auto-number lists.</summary>
+        public string StartPath { get; set; } = string.Empty;
+        public string AppName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// The session's post-save auto numbers (gf.AutoGenData, gf.AutoMemNo, the connection
+        /// number). Shared by every store data of one session.
+        /// </summary>
+        public AutoGenSession AutoGen { get; set; } = new();
+    }
+
+    /// <summary>pAutoGenRec: one memory number handed out while saving with PostAutoGen.</summary>
+    public sealed class AutoGenRec
+    {
+        public string TransId { get; set; } = string.Empty;
+        public string FieldName { get; set; } = string.Empty;
+        public string Prefix { get; set; } = string.Empty;
+        public string PrefixField { get; set; } = string.Empty;
+        public string Schema { get; set; } = string.Empty;
+        public string TableName { get; set; } = string.Empty;
+        public string RType { get; set; } = string.Empty;
+        public string MemNo { get; set; } = string.Empty;
+        public double RecordId { get; set; }
+        public bool RecordIdUpdated { get; set; }
+        public int RowNo { get; set; }
+        public bool Active { get; set; }
+    }
+
+    /// <summary>gf.AutoGenData, gf.AutoMemNo and Connection.ConnectNo.</summary>
+    public sealed class AutoGenSession
+    {
+        public List<AutoGenRec> Data { get; } = new();
+        public int MemNo { get; set; }
+        public int ConnectNo { get; set; }
     }
 
     /// <summary>EDataBaseError raised by the store data.</summary>

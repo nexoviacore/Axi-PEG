@@ -32,6 +32,19 @@ namespace AxPeg.Services.Storage
         public bool IsPegAttached { get; set; }
         public bool IsAmendmentEnabled { get; set; }
 
+        /// <summary>HasAutoGenFields: the form has auto-numbered fields (Sequence table).</summary>
+        public bool HasAutoGenFields { get; set; }
+
+        /// <summary>treetables / treeparents: comma lists of tree link tables and the field holding each parent.</summary>
+        public string TreeTables { get; set; } = string.Empty;
+        public string TreeParents { get; set; } = string.Empty;
+
+        /// <summary>HasImgPath: images are stored as files under a path (dcN_imagepath fields), not in image tables.</summary>
+        public bool HasImgPath { get; set; }
+
+        /// <summary>ImgFldList: 'fieldname=type' per image field; type 'i' is not kept in an image table.</summary>
+        public List<string> ImgFldList { get; } = new();
+
         /// <summary>structdef.GetField: the field with this name (case-insensitive), or null.</summary>
         public StructField? GetField(string fieldName) =>
             Flds.FirstOrDefault(field => string.Equals(field.FieldName, fieldName, StringComparison.OrdinalIgnoreCase));

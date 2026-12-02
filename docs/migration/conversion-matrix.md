@@ -27,6 +27,16 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **TField conversions approximated:** the cursor (DQLoad) is a `DataTable`. AsString, AsFloat, AsInteger, AsBoolean and AsDateTime follow the Delphi field rules (null is '', 0, false, or 30/12/1899). DateTimeToStr and FormatDateTime use the session short date format with 24-hour time.
 - **PEG hooks pending:** the load calls AxPEG.FetchAmendForLoadData and AxPEG.IsPegTaskInitiated through `FetchAmendForLoadDataHook` and `IsPegTaskInitiatedHook`. They are wired in group 6; until then the load logs "AxPEG is not assigned" and goes on, as the Pascal did when AxPEG was nil.
 - **Session output:** `gf.bAxPegReadOnlyTrans` is `StoreData.AxPegReadOnlyTrans`.
+- **Save writes through ModTable:** the Pascal `modtable` cursor (TXDS Edit/Append, Submit, Post) is a nested `ModTable` that builds one UPDATE or INSERT per row with the same literal rules as the rest of the port (`'n'` checked numbers, `'c'`/`'d'` quoted text). How TXDS formatted dates for each database is not in the sources.
+- **New-row numeric defaults approximated:** AddRow zeroes columns whose `DataTable` type is Int16, Int32, Single or Double, the closest match to Delphi's ftInteger and ftFloat.
+- **Server time:** dbm.getserverdatetime is read with `select sysdate from dual` (Oracle), `select getdate()` (MS SQL) or `select now()`.
+- **Settings to confirm:** `gf.forupdate` (`StoreDataSettings.ForUpdate`, default ` for update`; on MS SQL it is a table hint after the table name) and `Connection.Driver`.
+- **External callbacks are delegates:** RefreshAutoGen, the licence check `lm.GetNoOfTrans` and `axprovider.SaveImage` are `RefreshAutoGen`, `LicenseNoOfTrans` and `SaveImageHook`. An image file to save with no `SaveImageHook` raises NotSupportedException.
+- **Session auto numbers:** gf.AutoGenData, gf.AutoMemNo and the connection number are `StoreDataSettings.AutoGen`, shared by the store data of one session.
+- **Not ported, needs a decision (ADR 0012):** SetPrefix over a remote desktop login (`axprovider.RemoteSetPrefix`) raises NotSupportedException.
+- **Desktop cache kept:** SetAutoGenList still reads and writes the .pfx/.agf/.pff files when `IsService` is false.
+- **Later groups:** StoreTrans calls SendToSites and InsertinOutboundTable (group 5; until then they raise NotImplementedException when a form uses them) and HasPegActiveTasks, SaveAmend, CheckAxProcessDef and CallPEGApproveUsingTaskId (group 6; hooks that log "AxPEG is not assigned" until wired). MDMap.Submit is `IStoreDataMDMap.SubmitAsync`.
+- **Transactions:** SetPrefix started and committed its own transaction when none was open. The port always runs on the caller's transaction.
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
@@ -80,7 +90,7 @@ Intentional parity deviations (ADR 0007):
 | --- | --- | --- |
 | 1. In-memory field and row store | SetFieldValue, DirectSubmitValue, SubmitValue, SetRecFieldValue, Get*Index, GetFieldValue/Rec/Data, Get/SetParentDocId, GetParentRowNo, RowCount, GetRowCount, InsertRow, InsertFrameRow, DeleteRow (both), DeleteSubFormRow, sub-grid helpers, AddGridRow, row maps (Sg2Pg ... DeleteRowList), AfterSort, SetCurrencyDec, SetPrimaryTablename, SetParentFrames | Ported; smoke tests only |
 | 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb, GetTableId | Ported; smoke tests only |
-| 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, autogen numbering, tree links, images, SetTransType cursors | Pending |
+| 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, UpdateNonGridRecordId, StoreParentRecordId, StoreChildTrans, CloseCursors, autogen numbering (SetAutoGenList, GetLastNo, GetPrefixFieldValue, SetPrefix, CheckAutoGen, NoAutoGen, RemoveNoAutoGen, GetUserActivePrefix, GetActivePrefix, UpdateRecIdInAutoGenData), tree links, images (SaveImages, DeleteImages, RemoveImagesForDeletedRows, DeleteAllImages, GetString, CountNumberOfAt), IsProcessOnHold | Ported; smoke tests only |
 | 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, CancelTrans, history routines, IsTransChanged | Pending |
 | 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList | Pending |
 | 6. PEG hooks | InitPEG, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, IsProcessOnHold, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks | Pending |
@@ -100,6 +110,14 @@ Kept as in the Pascal (behavior, not a fix):
 - DeletedSubgridRedids and DeleteRow test the lists with substring matches, so `1,` also matches `11,`.
 - LoadTransForWeb does not reset RowCountList, fill fields without a table, or sort FieldList, unlike LoadTrans.
 - LoadIntoDataSetForWeb selects every field of the frame's table from the frame's first field to the end of the definition, so a table used by several frames is read once with all its fields.
+- StoreTrans writes rows in SortFieldListSave order (primary table first, then table name, row and record id). Columns of a row are submitted in FieldList order, so the column order of the generated SQL follows that sort.
+- RemoveDeletedRows renumbered rows only when RowNo > 0, which a deleted row never is, so it renumbers nothing.
+- RemoveImagesForDeletedRows deletes from `<transid><field>` without the schema prefix the other image routines use.
+- CountNumberOfAt never counts the last character, and GetString returns the text after the last reference's closing bracket and one more character.
+- RemoveNoAutoGen leaves the trailing ';' of the removed entry in NoAutoGenStr.
+- CheckAutoGen looks for used numbers in the table without the schema prefix.
+- GetPrefixFieldValue stores a single quote as the prefixfield of a new dynamic-prefix row. In the PostAutoGen insert path the memory number it records is replaced by the formatted number it returns.
+- A failed dynamic-prefix insert that is not a unique-key error is raised; on Postgres a unique-key failure also aborts the caller's transaction, as it did in the Pascal.
 - A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
 
 Intentional parity deviations (ADR 0007), group 2:
@@ -108,9 +126,18 @@ Intentional parity deviations (ADR 0007), group 2:
 - A failed LoadTrans restores the definition field order. The Pascal left the fields in load order for the next call on the same object.
 - LoadTrans and LoadTransForWeb no longer log every loaded field value.
 
+Intentional parity deviations (ADR 0007), group 3:
+
+- GetPrefixFieldValue read the sequence row and then locked it, so two sessions could read the same lastno and save the same number. The row is now read by the locking query (`... for update`).
+- GetPrefixFieldValue ran its lock query twice; it runs once.
+- SaveImages exited early without restoring AxpImagePath when it had cleared it for a frame without an image path. It is restored.
+- Values from a form field or a stored row that are concatenated into save SQL as numbers (record ids, generated ids) are checked as numbers; text values are quoted.
+
 Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined:
 
 - GetPRow left its result unset when no record matched. It returns 0.
 - DelRowRecWithSdRow read an uninitialized screen row when no map matched. It then moves only the rows after the store data row.
 - SetRowRec left the frame and screen row of a new map uninitialized. They are 0.
+- StoreTrans and UpdateNonGridRecordId read `AsGrid` and `EncryptValue` of a record with no form field (for example a table id field) and failed. Such a record is treated as not a grid row and not encrypted.
+- RefreshAutoGen was called without checking it was assigned. When the form gives none, nothing is refreshed.
 - LoadIntoDataSet read `ParentRowDefined[n]` past the end of the string when it was shorter than the popup frame list. A missing entry reads as not 't' (the frame stores ParentRecordId).
