@@ -106,6 +106,12 @@ namespace AxPeg.Services.Peg.Actions
         public bool IsTaskNotification { get; set; }
         public List<PegNotification> PendingNotifications { get; } = new();
 
+        /// <summary>
+        /// PushMessagesToRMQ keeps the queued notifications: set by a caller that commits after
+        /// the action and publishes them itself (the TAxPEGActions copies committed first).
+        /// </summary>
+        public bool HoldQueuedNotifications { get; set; }
+
         public string AxTaskPriorIndex { get; set; } = "0";
         public string AxTaskPriorTask { get; set; } = string.Empty;
         public string AxTaskPriorUserName { get; set; } = string.Empty;

@@ -52,6 +52,11 @@ namespace AxPeg.Services.Peg.Actions
         {
             try
             {
+                if (ctx.HoldQueuedNotifications)
+                {
+                    return;
+                }
+
                 if (!ctx.AddPublishRMQObjToList)
                 {
                     Log.Debug("PushMessagesToRMQ/Messages processed already while adding tasks.");

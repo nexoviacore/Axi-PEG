@@ -10,11 +10,18 @@ using static AxPeg.Services.Peg.PegLegacy;
 namespace AxPeg.Services.PegRest
 {
     /// <summary>
-    /// The REST calls AxApprove, AxReject and AxCheck of TASBPegObj, and DoBulkAxApprove. Each
-    /// call validates the request, opens the project, checks the session, runs the action in a
-    /// transaction (rolled back on error), publishes the queued RMQ messages after the commit and
-    /// closes the project. The workflow steps run on <see cref="AxPegActionsEngine"/> with the
-    /// TASBPegObj variants (<see cref="PegActionsContext.AsbRestCopy"/>).
+    /// The workflow REST calls of TASBPegObj. Each call validates the request, opens the project,
+    /// checks the session, runs the action and closes the project; errors answer CreateErrNode JSON.
+    /// <list type="bullet">
+    /// <item>AxApprove, AxReject, AxCheck, AxReturn: TASBPegObj's own bodies in a transaction
+    /// (rolled back on error), then the queued RMQ messages are published after the commit.</item>
+    /// <item>AxForward: TASBPegObj's own body without a transaction; queued messages are not published.</item>
+    /// <item>AxSend, AxWithdraw, AxSkip, AxRecall: the TAxPEGActions copy on a new actions object
+    /// (DoAxSend ...). AxSkip runs in a REST transaction; AxRecall in the transaction the
+    /// TAxPEGActions copy opened, publishing after its commit.</item>
+    /// </list>
+    /// The workflow steps run on <see cref="AxPegActionsEngine"/> with the TASBPegObj variants
+    /// (<see cref="PegActionsContext.AsbRestCopy"/>).
     /// </summary>
     public sealed partial class AsbPegRestEngine
     {
@@ -23,6 +30,16 @@ namespace AxPeg.Services.PegRest
             Approve,
             Reject,
             Check,
+            Forward,
+            Return,
+        }
+
+        private enum DelegatedAction
+        {
+            Send,
+            Withdraw,
+            Skip,
+            Recall,
         }
 
         /// <summary>
@@ -40,11 +57,45 @@ namespace AxPeg.Services.PegRest
         public Task<JsonObject?> AxCheckAsync(JsonObject request) =>
             RunTaskActionAsync(request, "axcheck", "AxCheck", TaskAction.Check);
 
+        /// <summary>
+        /// AxForward: forwards a task to the next task of the same index (the flow continues from
+        /// this index when it comes back). No transaction; the notifications queued while adding
+        /// the task are not published, as in the Pascal.
+        /// </summary>
+        public Task<JsonObject?> AxForwardAsync(JsonObject request) =>
+            RunTaskActionAsync(request, "axforward", "AxForward", TaskAction.Forward);
+
+        /// <summary>
+        /// AxReturn: returns a task to the initiator (returnto 0, the default), the prior index
+        /// (returnto 1) or a named level (returnleveltask).
+        /// </summary>
+        public Task<JsonObject?> AxReturnAsync(JsonObject request) =>
+            RunTaskActionAsync(request, "axreturn", "AxReturn", TaskAction.Return);
+
+        /// <summary>AxSend: DoAxSend, the TAxPEGActions AxSend on a new actions object.</summary>
+        public Task<JsonObject?> AxSendAsync(JsonObject request) =>
+            RunDelegatedActionAsync(request, "axsend", "AxSend", DelegatedAction.Send);
+
+        /// <summary>AxWithdraw: DoAxWithdraw, the TAxPEGActions AxWithdraw on a new actions object.</summary>
+        public Task<JsonObject?> AxWithdrawAsync(JsonObject request) =>
+            RunDelegatedActionAsync(request, "axwithdraw", "AxWithdraw", DelegatedAction.Withdraw);
+
+        /// <summary>AxSkip: DoAxSkip, the TAxPEGActions AxSkip on a new actions object, in a transaction.</summary>
+        public Task<JsonObject?> AxSkipAsync(JsonObject request) =>
+            RunDelegatedActionAsync(request, "axskip", "AxSkip", DelegatedAction.Skip);
+
+        /// <summary>AxRecall: DoAxRecall, the TAxPEGActions AxRecall on a new actions object.</summary>
+        public Task<JsonObject?> AxRecallAsync(JsonObject request) =>
+            RunDelegatedActionAsync(request, "axrecall", "AxRecall", DelegatedAction.Recall);
+
+        // ---- TASBPegObj's own action bodies -----------------------------------------------
+
         private async Task<JsonObject?> RunTaskActionAsync(JsonObject request, string serviceCall, string serviceName, TaskAction action)
         {
             PegRestContext rctx = Create();
             PegActionsContext ctx = rctx.Actions;
             JsonObject? result;
+            bool transactional = action != TaskAction.Forward;
             bool inTransaction = false;
             string J(string key) => GetJsonValue(request, serviceCall, key);
             try
@@ -52,23 +103,10 @@ namespace AxPeg.Services.PegRest
                 ctx.ServiceName = serviceName;
                 WriteLog("JSON input received: " + request.ToJsonString());
                 ctx.Request = request;
-
-                string axpapp = J("axpapp").Trim();
-                if (axpapp == string.Empty)
+                JsonObject? failure = ValidateUser(rctx, request, serviceCall, out string axpapp);
+                if (failure != null)
                 {
-                    return AppMissing(ctx.ServiceName);
-                }
-
-                ctx.UserName = J("username").Trim();
-                if (ctx.UserName == string.Empty)
-                {
-                    return NotSpecified(ctx, "Username");
-                }
-
-                ctx.Password = J("password").Trim();
-                if (ctx.Password == string.Empty)
-                {
-                    return NotSpecified(ctx, "Password");
+                    return failure;
                 }
 
                 // Only AxApprove reads bulkapprove; a bulk approval skips the task validations.
@@ -112,6 +150,13 @@ namespace AxPeg.Services.PegRest
                     }
                 }
 
+                // returnto: 0 return to the initiator (default), 1 to the prior index.
+                string returnToIndex = J("returnto").Trim();
+                if (returnToIndex == string.Empty)
+                {
+                    returnToIndex = "0";
+                }
+
                 rctx.Seed = J("seed").Trim();
                 ctx.Trace = J("trace").Trim();
                 if (action != TaskAction.Approve)
@@ -119,41 +164,40 @@ namespace AxPeg.Services.PegRest
                     ctx.Trace = "true";
                 }
 
-                rctx.OpenConnect = true;
-                WriteLog("Connecting the DB: " + axpapp);
-                await ConnectToProjectAsync(rctx, axpapp);
-                WriteLog("Connected the DB");
-                Log.Debug("Executing {ServiceName} webservice", ctx.ServiceName);
-                Log.Debug("Received JSON : {Json}", request.ToJsonString());
-                await ValidateSessionAsync(rctx);
+                await ConnectAndValidateAsync(rctx, request, axpapp);
+                if (transactional)
+                {
+                    await _db.BeginTransactionAsync();
+                    inTransaction = true;
+                }
 
-                await _db.BeginTransactionAsync();
-                inTransaction = true;
-                string jsonResult;
                 if (bulkApprove)
                 {
                     await DoBulkAxApproveAsync(rctx, request);
                 }
                 else
                 {
-                    await RunTaskActionCoreAsync(rctx, request, serviceCall, action, transId, taskId, taskName, processName, actionStatus);
+                    await RunTaskActionCoreAsync(rctx, request, serviceCall, action, transId, taskId, taskName, processName, actionStatus, returnToIndex);
                 }
 
-                jsonResult = "{\"status\":\"success\",\"msg\":\"" + serviceName + " completed successfully.\"}";
-                try
+                string jsonResult = "{\"status\":\"success\",\"msg\":\"" + serviceName + " completed successfully.\"}";
+                if (transactional)
                 {
-                    inTransaction = false;
-                    await _db.CommitTransactionAsync();
-                }
-                catch (Exception e)
-                {
-                    Log.Debug("{ServiceName}/Error in Commit : {Message}", serviceName, e.Message);
-                }
+                    try
+                    {
+                        inTransaction = false;
+                        await _db.CommitTransactionAsync();
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Debug("{ServiceName}/Error in Commit : {Message}", serviceName, e.Message);
+                    }
 
-                // The notifications queued during the action are published after the commit.
-                if (ctx.AddPublishRMQObjToList)
-                {
-                    await _actions.PushMessagesToRMQAsync(ctx);
+                    // The notifications queued during the action are published after the commit.
+                    if (ctx.AddPublishRMQObjToList)
+                    {
+                        await _actions.PushMessagesToRMQAsync(ctx);
+                    }
                 }
 
                 result = ParseAsciiJson(AxPegActionsEngine.RemoveSplitCharAndMakeValidJsonStr(jsonResult));
@@ -161,46 +205,43 @@ namespace AxPeg.Services.PegRest
             catch (Exception e)
             {
                 result = ErrorResult(rctx, e);
-                if (inTransaction)
-                {
-                    try
-                    {
-                        await _db.RollbackTransactionAsync();
-                    }
-                    catch (Exception rollbackError)
-                    {
-                        Log.Debug(rollbackError, "{ServiceName}/Error in Rollback", serviceName);
-                    }
-                }
+                await RollbackAsync(inTransaction, serviceName);
             }
 
             ctx.Struct = null;
             return await FinishAsync(rctx, result);
         }
 
-        /// <summary>The body of AxApprove / AxReject / AxCheck between StartTransaction and Commit.</summary>
+        /// <summary>The body of the TASBPegObj actions between StartTransaction and Commit.</summary>
         private async Task RunTaskActionCoreAsync(PegRestContext rctx, JsonObject request, string serviceCall, TaskAction action,
-            string transId, string taskId, string taskName, string processName, string actionStatus)
+            string transId, string taskId, string taskName, string processName, string actionStatus, string returnToIndex)
         {
             PegActionsContext ctx = rctx.Actions;
             string J(string key) => GetJsonValue(request, serviceCall, key);
 
-            // TstructDef.Create plus the amendment flags of the request.
+            // TstructDef.Create, plus the amendment flags of the request (AxForward reads none).
             PegStructInfo sdef = await _forms.LoadStructAsync(transId);
             ctx.Struct = sdef;
-            ctx.IsAmendmentProcess = J("isamendment").Trim().ToLowerInvariant() == "true";
-            if (action == TaskAction.Approve)
+            if (action != TaskAction.Forward)
             {
-                ctx.PEGAprvNfwdNextTaskName = J("nextleveltask");
-            }
+                ctx.IsAmendmentProcess = J("isamendment").Trim().ToLowerInvariant() == "true";
+                if (action == TaskAction.Approve)
+                {
+                    ctx.PEGAprvNfwdNextTaskName = J("nextleveltask");
+                }
+                else if (action == TaskAction.Return)
+                {
+                    ctx.PEGReturnLvlTaskName = J("returnleveltask");
+                }
 
-            if (ctx.IsAmendmentProcess)
-            {
-                ctx.AxRecordId = J("recordid").Trim();
-            }
+                if (ctx.IsAmendmentProcess)
+                {
+                    ctx.AxRecordId = J("recordid").Trim();
+                }
 
-            sdef.IsAmendmentEnabled = ctx.IsAmendmentProcess;
-            sdef.IsPegAttached = J("ispeg").Trim().ToLowerInvariant() == "true";
+                sdef.IsAmendmentEnabled = ctx.IsAmendmentProcess;
+                sdef.IsPegAttached = J("ispeg").Trim().ToLowerInvariant() == "true";
+            }
 
             JsonObject? data = UserData(request, serviceCall);
             if (data != null)
@@ -233,21 +274,20 @@ namespace AxPeg.Services.PegRest
             }
 
             await _actions.AddRecToAxActiveTaskStatusAsync(ctx, request, serviceCall);
-            string keyField = J("keyfield");
-            if (action == TaskAction.Reject)
+            switch (action)
             {
-                ctx.GlobKeyValue = J("keyvalue");
-                string rejectTaskType = await _actions.GetTaskTypeAsync(taskId);
-                await _actions.AddRecToAxProcessAsync(ctx, processName, taskName, rejectTaskType, taskId, transId, ctx.GlobKeyValue, actionStatus);
-                if (ctx.IsAmendmentProcess)
-                {
-                    await DiscardAmendAsync(rctx);
-                }
-
-                await _actions.PushNotificationNewAsync(ctx, taskId, processName, taskName, transId, keyField, ctx.GlobKeyValue);
-                return;
+                case TaskAction.Reject:
+                    await RejectAsync(rctx, J("keyfield"), J("keyvalue"), transId, taskId, taskName, processName, actionStatus);
+                    return;
+                case TaskAction.Forward:
+                    await ForwardAsync(ctx, J("keyfield").Trim(), J("keyvalue").Trim(), transId, taskId, taskName, processName);
+                    return;
+                case TaskAction.Return:
+                    await ReturnAsync(ctx, J("keyfield").Trim(), J("keyvalue").Trim(), transId, taskId, taskName, processName, actionStatus, returnToIndex);
+                    return;
             }
 
+            string keyField = J("keyfield");
             string keyValue = J("keyvalue");
             string status = J("status");
             UpdateStatusInBaseForm(keyField, keyValue, status, ctx.SessionUserName);
@@ -263,6 +303,191 @@ namespace AxPeg.Services.PegRest
             if (action == TaskAction.Approve && ctx.IsAmendmentProcess && ctx.IsFinalApproval)
             {
                 await AcceptAmendAsync(rctx);
+            }
+        }
+
+        private async Task RejectAsync(PegRestContext rctx, string keyField, string keyValue, string transId, string taskId,
+            string taskName, string processName, string actionStatus)
+        {
+            PegActionsContext ctx = rctx.Actions;
+            ctx.GlobKeyValue = keyValue;
+            string taskType = await _actions.GetTaskTypeAsync(taskId);
+            await _actions.AddRecToAxProcessAsync(ctx, processName, taskName, taskType, taskId, transId, ctx.GlobKeyValue, actionStatus);
+            if (ctx.IsAmendmentProcess)
+            {
+                await DiscardAmendAsync(rctx);
+            }
+
+            await _actions.PushNotificationNewAsync(ctx, taskId, processName, taskName, transId, keyField, ctx.GlobKeyValue);
+        }
+
+        private async Task ForwardAsync(PegActionsContext ctx, string keyField, string keyValue, string transId, string taskId,
+            string taskName, string processName)
+        {
+            await _actions.PushNotificationNewAsync(ctx, taskId, processName, taskName, transId, keyField, keyValue);
+
+            // The forwarded task keeps the active index, so the flow continues from it on return.
+            await _actions.AddRecToAxActiveTasksAsync(ctx, await _actions.GetNextTaskForAxForwardAsync(taskName, processName, transId));
+        }
+
+        /// <summary>
+        /// The AxReturn steps. The next task is found by the record's sGlobKeyValue, which only
+        /// SaveForm sets: without userdata it is '', as in the Pascal.
+        /// </summary>
+        private async Task ReturnAsync(PegActionsContext ctx, string keyField, string keyValue, string transId, string taskId,
+            string taskName, string processName, string actionStatus, string returnToIndex)
+        {
+            await _actions.PushNotificationNewAsync(ctx, taskId, processName, taskName, transId, keyField, keyValue);
+            await _actions.GetPriorTaskAsync(ctx, taskId, taskName, processName, transId, returnToIndex);
+            List<DataRow> nextTasks;
+            if (ctx.PEGReturnLvlTaskName.Trim() != string.Empty)
+            {
+                nextTasks = await _actions.GetAnyLevelTaskForAxReturnAsync(ctx, processName, ctx.PEGReturnLvlTaskName, ctx.GlobKeyValue);
+            }
+            else if (returnToIndex == "0")
+            {
+                nextTasks = await _actions.GetNextTaskForAxReturn_NewAsync(ctx, processName, ctx.AxTaskPriorTask, ctx.AxTaskPriorIndex,
+                    transId, ctx.GlobKeyValue);
+            }
+            else
+            {
+                nextTasks = await _actions.GetNextTaskForAxReturnToPriorIndexAsync(ctx, processName, ctx.AxTaskPriorTask, ctx.AxTaskPriorIndex,
+                    transId, ctx.GlobKeyValue);
+            }
+
+            await _actions.AddRecToAxActiveTasksAsync(ctx, new PegRowCursor(nextTasks));
+            string taskType = await _actions.GetTaskTypeAsync(taskId);
+            await _actions.AddRecToAxProcessAsync(ctx, processName, taskName, taskType, taskId, transId, ctx.GlobKeyValue, actionStatus);
+        }
+
+        // ---- Actions delegated to TAxPEGActions -------------------------------------------
+
+        private async Task<JsonObject?> RunDelegatedActionAsync(JsonObject request, string serviceCall, string serviceName, DelegatedAction action)
+        {
+            PegRestContext rctx = Create();
+            PegActionsContext ctx = rctx.Actions;
+            JsonObject? result;
+            bool inTransaction = false;
+            try
+            {
+                ctx.ServiceName = serviceName;
+                WriteLog("JSON input received: " + request.ToJsonString());
+                ctx.Request = request;
+                JsonObject? failure = ValidateUser(rctx, request, serviceCall, out string axpapp);
+                if (failure != null)
+                {
+                    return failure;
+                }
+
+                rctx.Seed = GetJsonValue(request, serviceCall, "seed").Trim();
+                ctx.Trace = "true";
+                await ConnectAndValidateAsync(rctx, request, axpapp);
+
+                // TAxPEGActions.Create with the REST object's ASBDataObj and dbm; TransType unset.
+                PegActionsContext actions = AxPegActionsEngine.ChildContext(ctx, string.Empty, ctx.HostFormSession);
+                Log.Debug("Do{ServiceName} starts...", serviceName);
+                string jsonResult;
+                try
+                {
+                    switch (action)
+                    {
+                        case DelegatedAction.Send:
+                            jsonResult = await _actions.AxSendAsync(actions, request);
+                            break;
+                        case DelegatedAction.Withdraw:
+                            jsonResult = await _actions.AxWithdrawAsync(actions, request);
+                            break;
+                        case DelegatedAction.Skip:
+                            await _db.BeginTransactionAsync();
+                            inTransaction = true;
+                            jsonResult = await _actions.AxSkipAsync(actions, request);
+                            inTransaction = false;
+                            await _db.CommitTransactionAsync();
+                            break;
+                        default:
+                            // The TAxPEGActions AxRecall committed its own transaction, then published.
+                            actions.HoldQueuedNotifications = true;
+                            await _db.BeginTransactionAsync();
+                            inTransaction = true;
+                            JsonObject recall = await _actions.AxRecallAsync(actions, request);
+                            inTransaction = false;
+                            await _db.CommitTransactionAsync();
+                            actions.HoldQueuedNotifications = false;
+                            actions.AddPublishRMQObjToList = true;
+                            await _actions.PushMessagesToRMQAsync(actions);
+                            jsonResult = recall.ToJsonString();
+                            break;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.Debug("Error in Do{ServiceName} {Message}", serviceName, e.Message);
+                    throw new InvalidOperationException(e.Message, e);
+                }
+
+                Log.Debug("Do{ServiceName} ends.", serviceName);
+                result = action == DelegatedAction.Recall
+                    ? ParseJson(jsonResult)
+                    : ParseAsciiJson(AxPegActionsEngine.RemoveSplitCharAndMakeValidJsonStr(jsonResult));
+            }
+            catch (Exception e)
+            {
+                result = ErrorResult(rctx, e);
+                await RollbackAsync(inTransaction, serviceName);
+            }
+
+            return await FinishAsync(rctx, result);
+        }
+
+        // ---- Shared steps ---------------------------------------------------------------
+
+        /// <summary>The axpapp, username and password checks every workflow call starts with.</summary>
+        private static JsonObject? ValidateUser(PegRestContext rctx, JsonObject request, string serviceCall, out string axpapp)
+        {
+            PegActionsContext ctx = rctx.Actions;
+            axpapp = GetJsonValue(request, serviceCall, "axpapp").Trim();
+            if (axpapp == string.Empty)
+            {
+                return AppMissing(ctx.ServiceName);
+            }
+
+            ctx.UserName = GetJsonValue(request, serviceCall, "username").Trim();
+            if (ctx.UserName == string.Empty)
+            {
+                return NotSpecified(ctx, "Username");
+            }
+
+            ctx.Password = GetJsonValue(request, serviceCall, "password").Trim();
+            return ctx.Password == string.Empty ? NotSpecified(ctx, "Password") : null;
+        }
+
+        /// <summary>ConnectToProject, then the session check (raised as the call's error).</summary>
+        private async Task ConnectAndValidateAsync(PegRestContext rctx, JsonObject request, string axpapp)
+        {
+            rctx.OpenConnect = true;
+            WriteLog("Connecting the DB: " + axpapp);
+            await ConnectToProjectAsync(rctx, axpapp);
+            WriteLog("Connected the DB");
+            Log.Debug("Executing {ServiceName} webservice", rctx.Actions.ServiceName);
+            Log.Debug("Received JSON : {Json}", request.ToJsonString());
+            await ValidateSessionAsync(rctx);
+        }
+
+        /// <summary>dbm.RollBack in the except block; a failed rollback is only logged.</summary>
+        private async Task RollbackAsync(bool inTransaction, string serviceName)
+        {
+            if (!inTransaction)
+            {
+                return;
+            }
+
+            try
+            {
+                await _db.RollbackTransactionAsync();
+            }
+            catch (Exception e)
+            {
+                Log.Debug(e, "{ServiceName}/Error in Rollback", serviceName);
             }
         }
 
