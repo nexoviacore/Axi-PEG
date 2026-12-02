@@ -101,6 +101,27 @@ namespace AxPeg.Services.Storage
 
         /// <summary>gf.ServiceName: the running Axpert service.</summary>
         public string ServiceName { get; set; } = string.Empty;
+
+        /// <summary>Connection.MsDBverno: 'Above 2012' casts MS SQL text columns when loading.</summary>
+        public string MsDbVerNo { get; set; } = string.Empty;
+
+        /// <summary>gf.MsSql_Unicode_Char: the prefix of the cast type ('n' for ntext).</summary>
+        public string MsSqlUnicodeChar { get; set; } = string.Empty;
+
+        /// <summary>gf.sqllower: the lowercase function of the database.</summary>
+        public string SqlLower { get; set; } = "lower";
+    }
+
+    /// <summary>EDataBaseError raised by the store data.</summary>
+    public sealed class StoreDataException : Exception
+    {
+        public StoreDataException(string message) : base(message)
+        {
+        }
+
+        public StoreDataException(string message, Exception inner) : base(message, inner)
+        {
+        }
     }
 
     /// <summary>

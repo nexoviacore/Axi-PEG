@@ -23,6 +23,10 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Id generation:** `Gen_id` is not in the provided sources. `AxRuntime` uses the `AxPeg:GenIdSql` setting when it is configured, otherwise a time-based 15-digit id.
 - **RabbitMQ:** `uPublishToRMQ.pas` (`TPublishToRMQ`) is missing, so `PendingPegNotificationPublisher` only logs. Notifications are collected in `PegContext.PendingNotifications`.
 - **TAxPEGActions calls:** `DoAutoForwardForSameUser`, `CallPEGApproveUsingTaskId` and `DoAutoApprovalForOrphanTasks` go to `PegTaskActions`, which runs them on `AxPegActionsEngine`. Until the form runtime is migrated, the nested AxApprove fails at `PendingPegFormRuntime` before any write, and the failure is logged.
+- **Field sort for load reconstructed:** `sortfldsload` and `sortfldsDefault` are in uStructDef. `StructDef.SortFldsLoad` groups fields by the first frame of their table (fields with no table follow their frame's group), and `SortFldsDefault` restores the definition order. LoadTrans calls RowCount before the order is restored, so HasDataRows depends on this order when a definition interleaves tables across frames.
+- **TField conversions approximated:** the cursor (DQLoad) is a `DataTable`. AsString, AsFloat, AsInteger, AsBoolean and AsDateTime follow the Delphi field rules (null is '', 0, false, or 30/12/1899). DateTimeToStr and FormatDateTime use the session short date format with 24-hour time.
+- **PEG hooks pending:** the load calls AxPEG.FetchAmendForLoadData and AxPEG.IsPegTaskInitiated through `FetchAmendForLoadDataHook` and `IsPegTaskInitiatedHook`. They are wired in group 6; until then the load logs "AxPEG is not assigned" and goes on, as the Pascal did when AxPEG was nil.
+- **Session output:** `gf.bAxPegReadOnlyTrans` is `StoreData.AxPegReadOnlyTrans`.
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
@@ -75,7 +79,7 @@ Intentional parity deviations (ADR 0007):
 | Group | Routines | Status |
 | --- | --- | --- |
 | 1. In-memory field and row store | SetFieldValue, DirectSubmitValue, SubmitValue, SetRecFieldValue, Get*Index, GetFieldValue/Rec/Data, Get/SetParentDocId, GetParentRowNo, RowCount, GetRowCount, InsertRow, InsertFrameRow, DeleteRow (both), DeleteSubFormRow, sub-grid helpers, AddGridRow, row maps (Sg2Pg ... DeleteRowList), AfterSort, SetCurrencyDec, SetPrimaryTablename, SetParentFrames | Ported; smoke tests only |
-| 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb | Pending |
+| 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb, GetTableId | Ported; smoke tests only |
 | 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, autogen numbering, tree links, images, SetTransType cursors | Pending |
 | 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, CancelTrans, history routines, IsTransChanged | Pending |
 | 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList | Pending |
@@ -94,9 +98,19 @@ Kept as in the Pascal (behavior, not a fix):
 - AddGridRow submits only the frame's first field for the new row (its inner loop indexes with `k`, not `j`).
 - DeleteRow (without init) adds one more `DC<frame>=d<row>,` entry for every existing entry of another frame.
 - DeletedSubgridRedids and DeleteRow test the lists with substring matches, so `1,` also matches `11,`.
+- LoadTransForWeb does not reset RowCountList, fill fields without a table, or sort FieldList, unlike LoadTrans.
+- LoadIntoDataSetForWeb selects every field of the frame's table from the frame's first field to the end of the definition, so a table used by several frames is read once with all its fields.
+- A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
+
+Intentional parity deviations (ADR 0007), group 2:
+
+- GetValueFromTable builds its SQL from a stored id and, when the company field has a value, a schema name taken from that field value. Both are checked (numeric id, identifier schema) before the query runs; a failed check raises the same "Unable to load. SQL : ..." error the failed query did.
+- A failed LoadTrans restores the definition field order. The Pascal left the fields in load order for the next call on the same object.
+- LoadTrans and LoadTransForWeb no longer log every loaded field value.
 
 Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined:
 
 - GetPRow left its result unset when no record matched. It returns 0.
 - DelRowRecWithSdRow read an uninitialized screen row when no map matched. It then moves only the rows after the store data row.
 - SetRowRec left the frame and screen row of a new map uninitialized. They are 0.
+- LoadIntoDataSet read `ParentRowDefined[n]` past the end of the string when it was shorter than the popup frame list. A missing entry reads as not 't' (the frame stores ParentRecordId).

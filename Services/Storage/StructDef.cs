@@ -39,6 +39,63 @@ namespace AxPeg.Services.Storage
         /// <summary>structdef.GetFieldIndex: the index of the field in Flds, or -1.</summary>
         public int GetFieldIndex(string fieldName) =>
             Flds.FindIndex(field => string.Equals(field.FieldName, fieldName, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>structdef.GetFrame: the frame with this number.</summary>
+        public StructFrame GetFrame(int frameNo) =>
+            Frames.FirstOrDefault(frame => frame.FrameNo == frameNo)
+            ?? throw new ArgumentOutOfRangeException(nameof(frameNo), $"Frame {frameNo} is not defined.");
+
+        /// <summary>
+        /// structdef.flds.sort(sortfldsload): uStructDef is not in the sources. LoadTrans needs the
+        /// fields of one table next to each other, the primary (first frame's) table first, so
+        /// fields are grouped by the first frame of their table. Fields without a table are
+        /// grouped by their own frame and follow the table fields of that group. Within a group
+        /// the frame and then the definition order decide. A definition whose tables do not
+        /// interleave keeps its order, which matters because LoadTrans calls RowCount (which
+        /// walks frame StartIndex ranges) before the order is restored. The sort is stable.
+        /// </summary>
+        public void SortFldsLoad()
+        {
+            var firstFrameOfTable = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (StructField field in Flds)
+            {
+                if (field.TableName != string.Empty &&
+                    (!firstFrameOfTable.TryGetValue(field.TableName, out int frame) || field.FrameNo < frame))
+                {
+                    firstFrameOfTable[field.TableName] = field.FrameNo;
+                }
+            }
+
+            List<StructField> sorted = Flds
+                .Select((field, index) => (field, index))
+                .OrderBy(x => x.field.TableName == string.Empty ? x.field.FrameNo : firstFrameOfTable[x.field.TableName])
+                .ThenBy(x => x.field.TableName == string.Empty)
+                .ThenBy(x => x.field.FrameNo)
+                .ThenBy(x => x.index)
+                .Select(x => x.field)
+                .ToList();
+            _defaultOrder ??= new List<StructField>(Flds);
+            Flds.Clear();
+            Flds.AddRange(sorted);
+        }
+
+        /// <summary>
+        /// structdef.flds.sort(sortfldsDefault): restores the definition order, which frame
+        /// StartIndex and FieldCount refer to.
+        /// </summary>
+        public void SortFldsDefault()
+        {
+            if (_defaultOrder == null)
+            {
+                return;
+            }
+
+            Flds.Clear();
+            Flds.AddRange(_defaultOrder);
+            _defaultOrder = null;
+        }
+
+        private List<StructField>? _defaultOrder;
     }
 
     /// <summary>pFld: one field of the form definition.</summary>

@@ -115,6 +115,56 @@ namespace AxPeg.Services.Storage
         public int SiteNo { get; private set; }
         public bool DataClosed { get; set; }
 
+        // ---- Load state ---------------------------------------------------------------------
+
+        /// <summary>RowCountList: loaded row count per frame (index frame - 1).</summary>
+        public List<int> RowCountList { get; } = new();
+
+        public int ParentControl { get; set; }
+        public string TableName { get; private set; } = string.Empty;
+        public string FirstTableName { get; private set; } = string.Empty;
+        public string MasterTableName { get; private set; } = string.Empty;
+        public bool EntryDocLoaded { get; private set; }
+
+        /// <summary>ChildTrans: loads and saves the child transaction of a map (by SourceId and mapname).</summary>
+        public bool ChildTrans { get; set; }
+
+        /// <summary>ApprovalDefined: the primary table has Approval, ApprovalStatus and MaxApproved.</summary>
+        public bool ApprovalDefined { get; set; }
+
+        /// <summary>ParentRowDefined: one character per popup frame, 't' when it stores ParentRow instead of ParentRecordId.</summary>
+        public string ParentRowDefined { get; set; } = string.Empty;
+
+        public string MapName { get; set; } = string.Empty;
+        public double SourceId { get; set; }
+        public double PublicSourceId { get; set; }
+        public double MapParentRecordId { get; set; }
+
+        public string CreatedOn { get; set; } = string.Empty;
+        public string CreatedBy { get; set; } = string.Empty;
+        public string SUserName { get; set; } = string.Empty;
+        public string SSiteNo { get; set; } = string.Empty;
+        public string SModifiedOn { get; set; } = string.Empty;
+
+        public string AttachmentFiles { get; set; } = string.Empty;
+        public bool GridDcAttach { get; set; }
+
+        /// <summary>NoSaveFldDcs: frames with calculated or component fields (web load); null until one is found.</summary>
+        public List<string>? NoSaveFldDcs { get; set; }
+
+        public bool TrackChanges { get; set; }
+        public List<string> TrackFieldsList { get; private set; } = new();
+
+        /// <summary>gf.bAxPegReadOnlyTrans: set by the load of a PEG-attached form.</summary>
+        public bool AxPegReadOnlyTrans { get; set; }
+
+        /// <summary>
+        /// AxPEG.FetchAmendForLoadData and AxPEG.IsPegTaskInitiated (InitPEG, PEG hooks group).
+        /// Null means AxPEG is not assigned: the Pascal then logged it and went on.
+        /// </summary>
+        public Func<StoreData, Task>? FetchAmendForLoadDataHook { get; set; }
+        public Func<StoreData, Task<bool>>? IsPegTaskInitiatedHook { get; set; }
+
         /// <summary>RefreshCurrencyFld: told when AxpCurrencyDec changes a field's decimals.</summary>
         public Action<StructField>? RefreshCurrencyFld { get; set; }
 
@@ -175,7 +225,7 @@ namespace AxPeg.Services.Storage
                 return;
             }
 
-            DataTable? probe = await _db.ExecuteQueryAsync($"select * from {Ident(table)} where {Ident(primaryTableName + "id")}=0");
+            DataTable? probe = await _db.ExecuteQueryAsync($"select * from {TableIdent(table)} where {Ident(primaryTableName + "id")}=0");
             bool Has(string column) => probe != null && probe.Columns.Contains(column);
             IsCreatedOnDefined = Has("CreatedOn");
             IsModifiedOnDefined = Has("ModifiedOn");
@@ -183,6 +233,20 @@ namespace AxPeg.Services.Storage
             IsSiteNoDefined = Has("SiteNo");
             IsTransIdDefined = Has("transid");
             IsMapNameDefined = Has("mapname");
+        }
+
+        /// <summary>
+        /// A table name with an optional schema prefix ('schema.table'), each part checked as an
+        /// identifier before it is concatenated into SQL.
+        /// </summary>
+        private static string TableIdent(string name)
+        {
+            foreach (string part in name.Split('.'))
+            {
+                Ident(part);
+            }
+
+            return name;
         }
     }
 }
