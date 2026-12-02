@@ -17,6 +17,9 @@ namespace AxPeg.Services.Peg.Actions
 
         /// <summary>ASBDataObj.CreateAndSetDbCall(transid, '') + CreateMapObjects.</summary>
         Task<IPegFormSession> CreateSessionAsync(string transId);
+
+        /// <summary>ASBDataObj.CheckForAccess(transid): the user's access to the form ('' when unchecked, 'e' or 'd' may save).</summary>
+        Task<string> CheckForAccessAsync(string transId);
     }
 
     /// <summary>One TDbCall: a loaded transaction with its parser and store data.</summary>
@@ -61,6 +64,14 @@ namespace AxPeg.Services.Peg.Actions
         /// re-initiation suppressed (unless <paramref name="initPEG"/>), and returns ASBDataObj.GetJSON.
         /// </summary>
         Task<string> ValidateAndSaveAsync(bool initPEG, bool splitResult);
+
+        /// <summary>
+        /// TASBPegObj.CallValidateAndSave: like <see cref="ValidateAndSaveAsync"/>, but it always
+        /// starts and commits its own transaction and does not roll back when the save fails. With
+        /// <paramref name="callFromAcceptAmend"/> (the final approval of an amendment) the store
+        /// data gets bCallFromAcceptAmend and PEG initiation stays on; otherwise PEG is not initiated.
+        /// </summary>
+        Task<string> ValidateAndSaveInOwnTransactionAsync(bool callFromAcceptAmend, bool splitResult);
     }
 
     public sealed class PendingPegFormRuntime : IPegFormRuntime
@@ -70,5 +81,6 @@ namespace AxPeg.Services.Peg.Actions
         public Task<PegStructInfo> LoadStructAsync(string transId) => throw new NotSupportedException(Message);
 
         public Task<IPegFormSession> CreateSessionAsync(string transId) => throw new NotSupportedException(Message);
+        public Task<string> CheckForAccessAsync(string transId) => throw new NotSupportedException(Message);
     }
 }

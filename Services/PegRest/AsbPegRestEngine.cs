@@ -28,15 +28,20 @@ namespace AxPeg.Services.PegRest
         private readonly IAsbSession _session;
         private readonly IRedisCacheService _redis;
         private readonly IStompPublisher _stomp;
+        private readonly IPegFormRuntime _forms;
+        private readonly IPegAmendRuntime _amend;
 
         public AsbPegRestEngine(IStoreDataRepository db, IAxRuntime runtime, AxPegActionsEngine actions,
-            IAsbSession session, IRedisCacheService redis, IStompPublisher stomp)
+            IAsbSession session, IRedisCacheService redis, IStompPublisher stomp,
+            IPegFormRuntime forms, IPegAmendRuntime amend)
             : base(db, runtime)
         {
             _actions = actions;
             _session = session;
             _redis = redis;
             _stomp = stomp;
+            _forms = forms;
+            _amend = amend;
         }
 
         // ---- Create ------------------------------------------------------------------
@@ -231,6 +236,9 @@ namespace AxPeg.Services.PegRest
             {
                 throw new InvalidOperationException(Copy(x, 11, x.Length - 12));
             }
+
+            // dbm.gf.username: the session the check opened is the request user's.
+            rctx.Actions.SessionUserName = rctx.Actions.UserName;
         }
 
         // ---- GetMetaData -----------------------------------------------------------------

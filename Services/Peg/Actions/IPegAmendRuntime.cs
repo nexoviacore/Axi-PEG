@@ -14,7 +14,11 @@ namespace AxPeg.Services.Peg.Actions
         /// TAxAmend.AcceptAmend. <paramref name="callValidateAndSave"/> is the
         /// TAxPEGActions.CallValidateAndSave callback the Pascal assigned before the call.
         /// </summary>
-        Task AcceptAmendAsync(PegStructInfo? structInfo, IPegFormSession form, Func<Task<string>> callValidateAndSave);
+        /// <param name="copyStructFlags">
+        /// TASBPegObj.AcceptAmend first copied Sdef.isPegAttached and IsAmendmentEnabled to the
+        /// session's store data definition; TAxPEGActions did not.
+        /// </param>
+        Task AcceptAmendAsync(PegStructInfo? structInfo, IPegFormSession form, Func<Task<string>> callValidateAndSave, bool copyStructFlags = false);
 
         /// <summary>TAxAmend.DiscardAmend.</summary>
         Task DiscardAmendAsync(PegStructInfo? structInfo, IPegFormSession form);
@@ -28,7 +32,7 @@ namespace AxPeg.Services.Peg.Actions
     {
         private const string Message = "The Axpert amendment runtime (uAxAmend: TAxAmend) has not been migrated.";
 
-        public Task AcceptAmendAsync(PegStructInfo? structInfo, IPegFormSession form, Func<Task<string>> callValidateAndSave) =>
+        public Task AcceptAmendAsync(PegStructInfo? structInfo, IPegFormSession form, Func<Task<string>> callValidateAndSave, bool copyStructFlags = false) =>
             throw new NotSupportedException(Message);
 
         public Task DiscardAmendAsync(PegStructInfo? structInfo, IPegFormSession form) =>

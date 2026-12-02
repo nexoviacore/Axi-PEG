@@ -328,7 +328,7 @@ namespace AxPeg.Services.Peg.Actions
         public Task AcceptAmendAsync(PegActionsContext ctx)
         {
             IPegFormSession form = RequireForm(ctx, "AcceptAmend");
-            return _amend.AcceptAmendAsync(ctx.Struct, form, () => CallValidateAndSaveAsync(ctx));
+            return _amend.AcceptAmendAsync(ctx.Struct, form, () => CallValidateAndSaveAsync(ctx), false);
         }
 
         /// <summary>DiscardAmend: drops the pending amendment of the loaded record (TAxAmend).</summary>

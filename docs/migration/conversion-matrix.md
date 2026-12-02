@@ -188,7 +188,7 @@ Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined
 | Group | Routines | Status |
 | --- | --- | --- |
 | 1. Service shell | Create, ConnectToProject, CloseProject, LoadXMLDataFromWS, CreateErrNode, GetMetaData, UpdateStatusInBaseForm, BeforeSendFrame, PublishMessage, ReadRMQServerConfig, ConnectRMQServer, PushMessageToRMQ | Ported; build only |
-| 2. Save and amendment (differing copies) | SaveForm, GetSaveFormPayLoad, CallValidateAndSave, AcceptAmend, DiscardAmend, IsAmendmentProcess, CallPEGApproveUsingTaskId, UpdatedRecIDinJSON, GetFieldDataFromDB, GetValue, GetPegStatusIndex, AddRecToAxTaskData, UpdateIntermediateMakeTasksPEGTables, UpdateSkippedTask, GetAxPriorTaskData, PrepareXMLForMail | Pending |
+| 2. Save and amendment (differing copies) | `AsbPegRestEngine.FormSave.cs`: SaveForm, CallValidateAndSave, AcceptAmend, CallPEGApproveUsingTaskId. GetSaveFormPayLoad, DiscardAmend, IsAmendmentProcess, UpdatedRecIDinJSON, GetFieldDataFromDB, GetValue, GetPegStatusIndex, AddRecToAxTaskData, UpdateIntermediateMakeTasksPEGTables, UpdateSkippedTask, GetAxPriorTaskData and PrepareXMLForMail differ only cosmetically (or by `gf.username`, which is `SessionUserName`, set to the request user after the session check) and run on the actions engine | Ported (build only) |
 | 3. Task creation and navigation (differing copies) | AddRecToAxActiveTasks, AddRecToAxActiveTasks_PEGV2, AddRecToAxProcess, AddRecToAxActiveTaskStatus, AddRecToAxActiveTaskParams, EVALProcessSet, GetNextTask, GetNextTask_PEGV2, GetNextTaskForAxReturn_New, GetNextTaskForAxReturnToPriorIndex, GetActorFilter (both), FillDynamicParams, GetMaxSubIndexNo, GetMaxIndexNo, GetGroupWithPriorIndexNo, GetSameGroupedIndexTaskNames, IsSameGroupedIndexTaskExistsAndActive, IsSameIndexTaskExistsAndActive, IsPEGV2Process, RegisterAxActiveParams, UpdatePEGStatusInAxPegTransTable, UpdateWFstatusInPrimaryTable, DoAutoApprovalForOrphanTasks, DoAutoForwardForSameUser, PushMessageToRMQ callers | Pending |
 | 4. Approve, reject, check | AxApprove, AxReject, AxCheck, DoBulkAxApprove | Pending |
 | 5. Other actions | AxForward, AxReturn, AxSend/DoAxSend, AxWithdraw/DoAxWithdraw, AxSkip/DoAxSkip, AxRecall/DoAxRecall | Pending |
@@ -199,6 +199,7 @@ Open items:
 - **Session check not in the sources:** every REST call validates the user through `TASBCommonObj.ValidateSessionForMob` (uASBCommonObj). It is `IAsbSession`; the registered `PendingAsbSession` refuses, so each call answers `{"error":{"status":"Failed","msg":"The Axpert session check ... has not been migrated."}}` until an implementation is supplied. TASBCommonObj's API logging (serviceresult, restApiError, restApiResponse) is not ported for the same reason.
 - **STOMP client:** StompClient.pas is not in the sources. `StompPublisher` is a minimal STOMP 1.0 client (CONNECT, SEND, DISCONNECT) used by PushMessageToRMQ. Only PushNotification calls PushMessageToRMQ, and no action calls PushNotification.
 - **Redis config:** ReadRMQServerConfig reads `axpegrmqconfig` through `IRedisCacheService`. The Pascal's check that the session has a Redis host and password is the Redis service's configuration here.
+- **Form runtime for SaveForm:** the REST SaveForm needs `IPegFormRuntime.CheckForAccessAsync` (ASBDataObj.CheckForAccess) and `IPegFormSession.ValidateAndSaveInOwnTransactionAsync` (the REST CallValidateAndSave: own transaction, no InTransaction check, no rollback, bCallFromAcceptAmend on the final approval of an amendment). `IPegAmendRuntime.AcceptAmendAsync(..., copyStructFlags: true)` copies isPegAttached and IsAmendmentEnabled to the store data first. The registered Pending runtimes throw until the form runtime is migrated.
 - **CloseProject timing:** the database time (`gf.dbtimetaken`) is not measured and is reported as 0. The REST calls discard this result.
 
 Kept as in the Pascal (behavior, not a fix):
@@ -207,3 +208,5 @@ Kept as in the Pascal (behavior, not a fix):
 - Validation failures answer `{"status":"failed",...}`, except a missing axpapp, which answers `{"error":{"status":"failed",...}}`; exceptions answer `{"error":{"status":"Failed",...}}`.
 - GetMetaData always traces (`trace` is overwritten with 'true').
 - UpdateStatusInBaseForm returns at its first line.
+- CallValidateAndSave does not roll back when the save fails, and CallPEGApproveUsingTaskId only logs its errors.
+- SaveForm does not submit the request data when the user has no save access (the TAxPEGActions copy submits it without saving).
