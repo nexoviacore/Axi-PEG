@@ -34,6 +34,9 @@ builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Pe
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher, AxPeg.Services.Peg.PendingPegNotificationPublisher>();
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore, AxPeg.Services.Peg.PendingPegAmendmentStore>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
+builder.Services.AddScoped<AxPeg.Services.PegRest.IAsbSession, AxPeg.Services.PegRest.PendingAsbSession>();
+builder.Services.AddScoped<AxPeg.Services.PegRest.IStompPublisher, AxPeg.Services.PegRest.StompPublisher>();
+builder.Services.AddScoped<AxPeg.Services.PegRest.AsbPegRestEngine>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 

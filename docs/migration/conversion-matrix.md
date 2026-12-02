@@ -180,3 +180,30 @@ Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined
 - SaveToHistory dereferenced a missing field definition; it raises "Field <name> is not defined in <transid>". SaveHistoryToDB treats a record with no form field as not a grid row (row 0).
 - PrepareHistoryDetails passed uninitialised locals to SaveHistoryToDB for a new transaction; that path does not read them, so 0 is passed.
 - LoadIntoDataSet read `ParentRowDefined[n]` past the end of the string when it was shorter than the popup frame list. A missing entry reads as not 't' (the frame stores ParentRecordId).
+
+## uASBPegRestObj.pas - in progress
+
+`Services/PegRest/AsbPegRestEngine*.cs` ports TASBPegObj, the PEG REST web service. 51 of its routines are the same code as in uAxPEGActions 1.pas (TASBPegObj is a variant of TAxPEGActions). Those routines run on `AxPegActionsEngine` with the shared `PegActionsContext`. `PegRestContext` adds the fields that only the REST object has. 55 shared routines differ from the uAxPEG/uAxPEGActions copies and 15 exist only here; those are ported in the groups below. Testing is via Postman once the endpoints are wired; no unit tests are written for this file.
+
+| Group | Routines | Status |
+| --- | --- | --- |
+| 1. Service shell | Create, ConnectToProject, CloseProject, LoadXMLDataFromWS, CreateErrNode, GetMetaData, UpdateStatusInBaseForm, BeforeSendFrame, PublishMessage, ReadRMQServerConfig, ConnectRMQServer, PushMessageToRMQ | Ported; build only |
+| 2. Save and amendment (differing copies) | SaveForm, GetSaveFormPayLoad, CallValidateAndSave, AcceptAmend, DiscardAmend, IsAmendmentProcess, CallPEGApproveUsingTaskId, UpdatedRecIDinJSON, GetFieldDataFromDB, GetValue, GetPegStatusIndex, AddRecToAxTaskData, UpdateIntermediateMakeTasksPEGTables, UpdateSkippedTask, GetAxPriorTaskData, PrepareXMLForMail | Pending |
+| 3. Task creation and navigation (differing copies) | AddRecToAxActiveTasks, AddRecToAxActiveTasks_PEGV2, AddRecToAxProcess, AddRecToAxActiveTaskStatus, AddRecToAxActiveTaskParams, EVALProcessSet, GetNextTask, GetNextTask_PEGV2, GetNextTaskForAxReturn_New, GetNextTaskForAxReturnToPriorIndex, GetActorFilter (both), FillDynamicParams, GetMaxSubIndexNo, GetMaxIndexNo, GetGroupWithPriorIndexNo, GetSameGroupedIndexTaskNames, IsSameGroupedIndexTaskExistsAndActive, IsSameIndexTaskExistsAndActive, IsPEGV2Process, RegisterAxActiveParams, UpdatePEGStatusInAxPegTransTable, UpdateWFstatusInPrimaryTable, DoAutoApprovalForOrphanTasks, DoAutoForwardForSameUser, PushMessageToRMQ callers | Pending |
+| 4. Approve, reject, check | AxApprove, AxReject, AxCheck, DoBulkAxApprove | Pending |
+| 5. Other actions | AxForward, AxReturn, AxSend/DoAxSend, AxWithdraw/DoAxWithdraw, AxSkip/DoAxSkip, AxRecall/DoAxRecall | Pending |
+| 6. Endpoints | Controller routes for GetMetaData and the nine actions, replacing the simplified `SBPegRestService` paths | Pending |
+
+Open items:
+
+- **Session check not in the sources:** every REST call validates the user through `TASBCommonObj.ValidateSessionForMob` (uASBCommonObj). It is `IAsbSession`; the registered `PendingAsbSession` refuses, so each call answers `{"error":{"status":"Failed","msg":"The Axpert session check ... has not been migrated."}}` until an implementation is supplied. TASBCommonObj's API logging (serviceresult, restApiError, restApiResponse) is not ported for the same reason.
+- **STOMP client:** StompClient.pas is not in the sources. `StompPublisher` is a minimal STOMP 1.0 client (CONNECT, SEND, DISCONNECT) used by PushMessageToRMQ. Only PushNotification calls PushMessageToRMQ, and no action calls PushNotification.
+- **Redis config:** ReadRMQServerConfig reads `axpegrmqconfig` through `IRedisCacheService`. The Pascal's check that the session has a Redis host and password is the Redis service's configuration here.
+- **CloseProject timing:** the database time (`gf.dbtimetaken`) is not measured and is reported as 0. The REST calls discard this result.
+
+Kept as in the Pascal (behavior, not a fix):
+
+- Responses are parsed with `TEncoding.ASCII`, so characters outside ASCII become '?'. A response that is not valid JSON (for example DataFields with quotes in GetMetaData) is answered as null.
+- Validation failures answer `{"status":"failed",...}`, except a missing axpapp, which answers `{"error":{"status":"failed",...}}`; exceptions answer `{"error":{"status":"Failed",...}}`.
+- GetMetaData always traces (`trace` is overwritten with 'true').
+- UpdateStatusInBaseForm returns at its first line.
