@@ -1000,7 +1000,14 @@ namespace AxPeg.Services.Peg.Actions
                     ctx.AutoApproval = taskType.ToLowerInvariant() == "approve" && Str(row, "autoapprove").ToLowerInvariant() == "t";
                     if (ctx.AutoApproval)
                     {
-                        await CallPEGApproveUsingTaskIdAsync(ctx, taskId);
+                        if (ctx.AsbRestCopy)
+                        {
+                            await CallPEGApproveUsingTaskIdOnChildAsync(ctx, taskId);
+                        }
+                        else
+                        {
+                            await CallPEGApproveUsingTaskIdAsync(ctx, taskId);
+                        }
                     }
                     else if (Str(row, "orphan_autoapproval").ToLowerInvariant() == "t")
                     {

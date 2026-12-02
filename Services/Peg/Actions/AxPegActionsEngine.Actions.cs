@@ -879,6 +879,35 @@ namespace AxPeg.Services.Peg.Actions
         }
 
         /// <summary>
+        /// TASBPegObj.CallPEGApproveUsingTaskId: approves the task with a new TAxPEGActions for the
+        /// form's transid (Sdef). On auto approval the form runtime is recreated (the levels may be
+        /// of different transids) and the final-approval flag is copied back. Errors are only logged.
+        /// </summary>
+        public async Task CallPEGApproveUsingTaskIdOnChildAsync(PegActionsContext ctx, string taskId)
+        {
+            Log.Debug("CallPEGApproveUsingTaskId starts...");
+            try
+            {
+                PegStructInfo sdef = RequireStruct(ctx, "CallPEGApproveUsingTaskId");
+                PegActionsContext actions = ChildContext(ctx, sdef.TransId, ctx.AutoApproval ? null : ctx.HostFormSession);
+                actions.IsAmendment = sdef.IsAmendmentEnabled;
+                actions.IsPEGAttached = sdef.IsPegAttached;
+                actions.AutoApproval = ctx.AutoApproval;
+                await CallPEGApproveUsingTaskIdAsync(actions, taskId);
+                if (ctx.AutoApproval)
+                {
+                    ctx.IsFinalApproval = actions.IsFinalApproval;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Debug("Error in CallPEGApproveUsingTaskId {Message}", e.Message);
+            }
+
+            Log.Debug("CallPEGApproveUsingTaskId ends.");
+        }
+
+        /// <summary>
         /// DoAutoForwardForSameUser: after an action, approves the open check/approve tasks of the
         /// record whose user is the user who acted. Failures are only logged.
         /// </summary>

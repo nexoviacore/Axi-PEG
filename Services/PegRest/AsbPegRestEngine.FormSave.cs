@@ -134,38 +134,7 @@ namespace AxPeg.Services.PegRest
         /// form's transid. On auto approval the form runtime is recreated (the levels may be of
         /// different transids) and the final-approval flag is copied back. Errors are only logged.
         /// </summary>
-        public async Task CallPegApproveUsingTaskIdAsync(PegRestContext rctx, string taskId)
-        {
-            PegActionsContext ctx = rctx.Actions;
-            Log.Debug("CallPEGApproveUsingTaskId starts...");
-            try
-            {
-                PegStructInfo sdef = ctx.Struct ?? throw new InvalidOperationException("CallPEGApproveUsingTaskId: the form definition (Sdef) is not assigned.");
-                var actions = new PegActionsContext
-                {
-                    SessionUserName = ctx.SessionUserName,
-                    AppName = ctx.AppName,
-                    TransType = sdef.TransId,
-                    HostFormSession = ctx.AutoApproval ? null : ctx.HostFormSession,
-                    ShortDateFormat = ctx.ShortDateFormat,
-                    LongTimeFormat = ctx.LongTimeFormat,
-                    IsAmendment = sdef.IsAmendmentEnabled,
-                    IsPEGAttached = sdef.IsPegAttached,
-                    AutoApproval = ctx.AutoApproval,
-                };
-
-                await _actions.CallPEGApproveUsingTaskIdAsync(actions, taskId);
-                if (ctx.AutoApproval)
-                {
-                    ctx.IsFinalApproval = actions.IsFinalApproval;
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Debug("Error in CallPEGApproveUsingTaskId {Message}", e.Message);
-            }
-
-            Log.Debug("CallPEGApproveUsingTaskId ends.");
-        }
+        public Task CallPegApproveUsingTaskIdAsync(PegRestContext rctx, string taskId) =>
+            _actions.CallPEGApproveUsingTaskIdOnChildAsync(rctx.Actions, taskId);
     }
 }
