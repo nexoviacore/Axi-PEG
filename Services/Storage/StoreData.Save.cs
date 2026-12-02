@@ -54,7 +54,7 @@ namespace AxPeg.Services.Storage
         /// <summary>The record id the current row is written with.</summary>
         public double NewRecId { get; private set; }
 
-        /// <summary>IsInsertToOutbound: set from the outbound definition (outbound group).</summary>
+        /// <summary>IsInsertToOutbound: StoreTrans writes an outbound row; set by InitOutboundAsync (CheckInsertToOutbound).</summary>
         public bool IsInsertToOutbound { get; set; }
 
         public string ToSites { get; set; } = string.Empty;
@@ -196,6 +196,7 @@ namespace AxPeg.Services.Storage
                     }
 
                     row = rec.RowNo;
+                    ShowProgress("Storing row no. " + row);
                     await SaveRowAsync(i, mod);
                 }
 
@@ -1095,11 +1096,6 @@ namespace AxPeg.Services.Storage
         /// <summary>TSend: the operation a site packet sends.</summary>
         public enum SendOperation { NewTran, DelTran, CancelTran }
 
-        private Task SendToSitesAsync(SendOperation op) =>
-            throw new NotImplementedException("SendToSites is ported with the outbound and site sync group of uStoredata.");
-
-        private Task InsertInOutboundTableAsync(string transType, double recordId) =>
-            throw new NotImplementedException("InsertinOutboundTable is ported with the outbound and site sync group of uStoredata.");
 
         // ---- Server time --------------------------------------------------------------------
 

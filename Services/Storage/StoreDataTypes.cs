@@ -136,6 +136,18 @@ namespace AxPeg.Services.Storage
         public string StartPath { get; set; } = string.Empty;
         public string AppName { get; set; } = string.Empty;
 
+        /// <summary>gf.axpdataexchange: data exchange is on, so forms listed in axpexchange ('o') write outbound rows.</summary>
+        public bool AxpDataExchange { get; set; }
+
+        /// <summary>
+        /// gf.nowstringWithPriority(priority) (not in the sources): the start of a site packet's
+        /// pktdate. It must be supplied before a form with 'sendtosite' is saved.
+        /// </summary>
+        public Func<string, string>? NowStringWithPriority { get; set; }
+
+        /// <summary>gf.LenMaxSiteNo (not in the sources): the width the site number is zero-padded to in pktdate.</summary>
+        public int? LenMaxSiteNo { get; set; }
+
         /// <summary>
         /// The session's post-save auto numbers (gf.AutoGenData, gf.AutoMemNo, the connection
         /// number). Shared by every store data of one session.

@@ -38,6 +38,9 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Later groups:** StoreTrans calls SendToSites and InsertinOutboundTable (group 5; until then they raise NotImplementedException when a form uses them) and HasPegActiveTasks, SaveAmend, CheckAxProcessDef and CallPEGApproveUsingTaskId (group 6; hooks that log "AxPEG is not assigned" until wired). MDMap.Submit is `IStoreDataMDMap.SubmitAsync`.
 - **Transactions:** SetPrefix started and committed its own transaction when none was open. The port always runs on the caller's transaction.
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
+- **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
+- **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
@@ -56,6 +59,9 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **uAxAmend missing:** `uAxAmend.pas` (`TAxAmend`) is not in the provided sources. `PendingPegAmendmentStore` raises, so SaveAmend fails rather than start an amendment process without its AxAmend record.
 - **JSON escaping:** `PegJsonObject` reproduces TJSONObject ordering and duplicate keys. How the legacy RTL escapes `/` and non-ASCII characters needs parity verification.
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
+- **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
+- **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** no load endpoint calls `IsPegTaskInitiatedAsync` or `FetchAmendForLoadDataAsync`.
 
@@ -71,6 +77,9 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **Auto forward of check tasks never worked:** AutoForwardTaskIfSameUserFound sends an `axcheck` request to AxApprove, which reads the `axapprove` section, finds no username and raises. DoAutoForwardForSameUser logs the failure. The port keeps this behavior.
 - **Unreachable or unused paths kept (ADR 0012):** the V1 paths (`bIsPEGV2` is always true), PushNotification (its callers are commented out), IsAmendmentProcess (its callers are commented out), and ChangeFormatForSplitresult, MakeValidJsonString and MakeValidXMLString.
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
+- **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
+- **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** no endpoint calls the actions. `AxPegActionsService` still holds the simplified versions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
 
@@ -98,7 +107,7 @@ Intentional parity deviations (ADR 0007):
 | 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb, GetTableId | Ported; smoke tests only |
 | 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, UpdateNonGridRecordId, StoreParentRecordId, StoreChildTrans, CloseCursors, autogen numbering (SetAutoGenList, GetLastNo, GetPrefixFieldValue, SetPrefix, CheckAutoGen, NoAutoGen, RemoveNoAutoGen, GetUserActivePrefix, GetActivePrefix, UpdateRecIdInAutoGenData), tree links, images (SaveImages, DeleteImages, RemoveImagesForDeletedRows, DeleteAllImages, GetString, CountNumberOfAt), IsProcessOnHold | Ported; smoke tests only |
 | 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, IsTransRecord, CancelTrans, CanCancelTransaction, IsTransChanged, MakeList, SaveToHistory, SaveHistoryToDB, SaveHistoryToTable, PrepareHistoryDetails, SaveCancelRemarksToHistotyTable, SetChildTrackListToParent, GetNoofTimesModified | Ported; smoke tests only |
-| 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList | Pending |
+| 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList, ShowProgress, SetCompanyName | Ported; smoke tests only |
 | 6. PEG hooks | InitPEG, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, IsProcessOnHold, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks | Pending |
 
 Open items:
@@ -107,6 +116,9 @@ Open items:
 - **Map definitions missing:** uMDMap (`TMDMap`) is not in the sources. DeleteRow calls it through `IStoreDataMDMap`.
 - **Reconstructed helpers:** `gf.Pad` is taken as left-justified to the width. `gf.MaxRecid` is 15, which is the only width that puts the table name at column 24 as SetParentDocId reads it. `StrToDateTime` follows the session's short date format (`PegLegacy.StrToDateTime`).
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
+- **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
+- **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** the existing `FormPersistenceService` is still the simplified version, and nothing creates a `StoreData` yet.
 
@@ -133,7 +145,10 @@ Kept as in the Pascal (behavior, not a fix):
 - The history memo adds the existing ChangedValue lines after the new ones, and SaveHistoryToTable's modno is stored as text, so `max(modno)` compares text.
 - SaveHistoryToDB's `rowno = -1` branch runs only when OldRow is -1, since a deleted row's rowno was already replaced by OldRow. A detail structure's field line has Parent_Row_Field_Caption appended without a comma.
 - IsTransChanged compares each record with the first record of the same name and row, so only deleted rows (all at row -1) can differ. An empty number keeps the previous numeric field's value (0 at the start here; the Pascal's locals were uninitialised).
-- A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
+- Writepkt writes to `SendPkts` and `sendpkts` without the schema prefix. SendToSites matches 'sendtosite' and 'sendtransid' case-sensitively, and a site number that is not a number raises.
+- InsertinOutboundTable stamps modifiedon with the application server's clock as text, logs and ignores a failed update or insert (on Postgres the failure still aborts the caller's transaction), and does nothing for a database other than MS SQL, MySQL, Postgres and Oracle. The remote-login `open` instead of `execsql` runs the same statement.
+- SaveList appends its dump to `slist.txt` in the process's working folder.
+- - A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
 
 Intentional parity deviations (ADR 0007), group 2:
 

@@ -66,7 +66,21 @@ namespace AxPeg.Services.Storage
         // ---- State --------------------------------------------------------------------------
 
         public string TransType { get; private set; }
-        public string CompanyName { get; set; }
+        /// <summary>
+        /// CompanyName: the schema prefix of every table name. Setting it runs SetCompanyName,
+        /// which appends '.' to a non-empty name.
+        /// </summary>
+        public string CompanyName
+        {
+            get => _companyName;
+            set => SetCompanyName(value);
+        }
+
+        private string _companyName = string.Empty;
+
+        /// <summary>SetCompanyName: 'schema' becomes 'schema.'; '' stays ''.</summary>
+        public void SetCompanyName(string companyName) =>
+            _companyName = companyName != string.Empty ? companyName + "." : companyName;
         public string PrimaryTableName { get; private set; } = string.Empty;
 
         public double LastSavedRecordId { get; set; }
