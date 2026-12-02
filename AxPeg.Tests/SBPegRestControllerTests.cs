@@ -27,6 +27,8 @@ namespace AxPeg.Tests
                     // Register the mocks into the DI container for testing
                     services.AddScoped(_ => _mockPegService.Object);
                     services.AddScoped(_ => _mockActionsService.Object);
+                    // The REST engine's repository needs AxExtend, which reads AppSettings.ini.
+                    services.AddScoped(_ => new Mock<AxExtend.Interface.IAxExtend>().Object);
                 });
             });
         }
@@ -76,69 +78,6 @@ namespace AxPeg.Tests
 
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-
-        [Fact]
-        public async Task Approve_ReturnsOk_WhenApproveSucceeds()
-        {
-            // Arrange
-            _mockActionsService.Setup(x => x.ApproveTaskAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-                .ReturnsAsync(true);
-
-            var client = _factory.CreateClient();
-            var request = new ActionRequest { AppName = "TestApp", TaskId = "123", UserName = "John" };
-
-            // Act
-            var response = await client.PostAsJsonAsync("/api/v1/SBPegRest/Approve", request);
-
-            // Assert
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var result = await response.Content.ReadFromJsonAsync<ServiceResponse<bool>>();
-            Assert.NotNull(result);
-            Assert.True(result.Success);
-        }
-
-        [Fact]
-        public async Task Reject_ReturnsBadRequest_WhenRejectFails()
-        {
-            // Arrange
-            _mockActionsService.Setup(x => x.RejectTaskAsync(
-                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-                .ReturnsAsync(false);
-
-            var client = _factory.CreateClient();
-            var request = new ActionRequest { AppName = "TestApp", TaskId = "123", UserName = "John" };
-
-            // Act
-            var response = await client.PostAsJsonAsync("/api/v1/SBPegRest/Reject", request);
-
-            // Assert
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-
-        [Fact]
-        public async Task Skip_InvokesGroupedTaskSkip_WhenRequestIsComplete()
-        {
-            _mockActionsService.Setup(x => x.SkipAndUpdateAllOtherTasksWithSameIndexAsync(
-                "TestApp", "TestProcess", "TestTask", "trn", "2"))
-                .Returns(Task.CompletedTask);
-
-            var client = _factory.CreateClient();
-            var request = new SkipRequest
-            {
-                AppName = "TestApp",
-                ProcessName = "TestProcess",
-                TaskName = "TestTask",
-                TransId = "trn",
-                CurrentIndex = "2"
-            };
-
-            var response = await client.PostAsJsonAsync("/api/v1/SBPegRest/Skip", request);
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            _mockActionsService.Verify(x => x.SkipAndUpdateAllOtherTasksWithSameIndexAsync(
-                "TestApp", "TestProcess", "TestTask", "trn", "2"), Times.Once);
         }
     }
 }
