@@ -9,6 +9,8 @@ namespace AxPeg.Repositories.Interfaces
         Task CloseConnectionAsync();
         Task<DataTable> ExecuteQueryAsync(string sql);
         Task<int> ExecuteNonQueryAsync(string sql);
+        /// <summary>The connector's database type (IDbHelper.GetDBType), e.g. "postgre" or "oracle".</summary>
+        Task<string> GetDbTypeAsync();
         Task<string> GetFieldDataFromDBAsync(string tableName, string fieldName, string whereCond, string orderBy, bool fetchAll = false);
         Task<int> GetDataRowCountAsync(string tableName, string fieldName, string whereCond, string orderBy);
         Task<string> GetRecIDAsync(string tableName, string whereCond);

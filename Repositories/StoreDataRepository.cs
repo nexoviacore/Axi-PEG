@@ -90,6 +90,17 @@ namespace AxPeg.Repositories
             }
         }
 
+        public async Task<string> GetDbTypeAsync()
+        {
+            var db = await _axExtend.GetDB();
+            if (db == null)
+            {
+                throw new DatabaseException("Database connector is not available. Ensure connection is opened.");
+            }
+
+            return db.GetDBType() ?? string.Empty;
+        }
+
         public async Task<string> GetFieldDataFromDBAsync(string tableName, string fieldName, string whereCond, string orderBy, bool fetchAll = false)
         {
             string sql = $"SELECT {fieldName} FROM {tableName}";

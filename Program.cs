@@ -25,6 +25,11 @@ builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegService, AxPeg.Servic
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegActionsService, AxPeg.Services.AxPegActionsService>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IFormPersistenceService, AxPeg.Services.FormPersistenceService>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.ISBPegRestService, AxPeg.Services.SBPegRestService>();
+builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>();
+builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Peg.PendingPegTaskActions>();
+builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher, AxPeg.Services.Peg.PendingPegNotificationPublisher>();
+builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore, AxPeg.Services.Peg.PendingPegAmendmentStore>();
+builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 
