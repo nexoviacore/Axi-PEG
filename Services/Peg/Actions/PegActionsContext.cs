@@ -85,6 +85,15 @@ namespace AxPeg.Services.Peg.Actions
         /// <summary>bIsPEGV2: always true in the Pascal constructor, so the V1 paths are unreachable.</summary>
         public bool IsPEGV2 { get; set; } = true;
 
+        /// <summary>
+        /// The request is served by TASBPegObj (uASBPegRestObj), whose copies of the task routines
+        /// are an older fork of TAxPEGActions: axrecall is not a return, task inserts have no
+        /// usebusinessdatelogic and no assignto 7, the grouped-index lookups filter by transid,
+        /// returns fall back to any transid, the axpeg_ status of a withdrawal is 6, and orphan
+        /// auto approval runs on a new actions object. Set by AsbPegRestEngine.Create.
+        /// </summary>
+        public bool AsbRestCopy { get; set; }
+
         public bool CurTaskIsSubTask { get; set; }
         public bool IsParentTask { get; set; }
         public bool IsFinalApproval { get; set; }

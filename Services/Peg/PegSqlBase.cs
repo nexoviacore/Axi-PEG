@@ -181,12 +181,14 @@ namespace AxPeg.Services.Peg
         // ---- Group-with-prior blocks (shared by TAxPEG and TAxPEGActions) ----------
 
         /// <summary>GetSameGroupedIndexTaskNames: quoted names of other tasks in the same group-with-prior block.</summary>
-        protected async Task<string> GetSameGroupedIndexTaskNamesCoreAsync(string keyValue, string curProcessName, string curTaskName, string transId, string groupWithPriorIndex)
+        /// <remarks>The TASBPegObj copy (<paramref name="restCopy"/>) also filters by transid.</remarks>
+        protected async Task<string> GetSameGroupedIndexTaskNamesCoreAsync(string keyValue, string curProcessName, string curTaskName, string transId, string groupWithPriorIndex, bool restCopy = false)
         {
             try
             {
                 List<DataRow> rows = await QueryAsync(
                     "select Taskname from AxActiveTasks where " +
+                    (restCopy ? $"lower(transid)={QL(transId)} and " : string.Empty) +
                     $"lower(ProcessName)={QL(curProcessName)} and lower(Taskname)<>{QL(curTaskName)} and " +
                     $"lower(KeyValue)={QL(keyValue)} and groupwithpriorindex = {Num(groupWithPriorIndex)}");
                 return string.Join(",", rows.Select(row => Q(Str(row, "TaskName"))));
@@ -199,14 +201,16 @@ namespace AxPeg.Services.Peg
         }
 
         /// <summary>GetMaxIndexNo: latest index reached inside a group-with-prior block.</summary>
-        protected async Task<string> GetMaxIndexNoCoreAsync(string keyValue, string processName, string groupedIndexNo)
+        /// <remarks>The TASBPegObj copy (<paramref name="restCopy"/>) orders by indexno only.</remarks>
+        protected async Task<string> GetMaxIndexNoCoreAsync(string keyValue, string processName, string groupedIndexNo, bool restCopy = false)
         {
             try
             {
                 List<DataRow> rows = await QueryAsync(
-                    "select indexno,eventdatetime from axactivetasks a where " +
+                    (restCopy ? "select indexno from axactivetasks a where " : "select indexno,eventdatetime from axactivetasks a where ") +
                     $"lower(ProcessName) = {QL(processName)} and lower(Keyvalue) = {QL(keyValue)} and " +
-                    $" groupwithpriorindex={Num(groupedIndexNo)} order by eventdatetime desc,indexno desc");
+                    $" groupwithpriorindex={Num(groupedIndexNo)}" +
+                    (restCopy ? " order by indexno desc" : " order by eventdatetime desc,indexno desc"));
                 return rows.Count > 0 ? Str(rows[0], "indexno") : groupedIndexNo;
             }
             catch (Exception ex)
@@ -217,14 +221,19 @@ namespace AxPeg.Services.Peg
         }
 
         /// <summary>GetGroupWithPriorIndexNo: group index of the latest record of the task.</summary>
-        protected async Task<string> GetGroupWithPriorIndexNoCoreAsync(string keyValue, string processName, string taskName, string transId)
+        /// <remarks>
+        /// The TASBPegObj copy (<paramref name="restCopy"/>) has no order by, so it takes whichever
+        /// row the database returns first.
+        /// </remarks>
+        protected async Task<string> GetGroupWithPriorIndexNoCoreAsync(string keyValue, string processName, string taskName, string transId, bool restCopy = false)
         {
             try
             {
                 List<DataRow> rows = await QueryAsync(
-                    "select groupwithpriorindex,eventdatetime from axactivetasks a where " +
+                    (restCopy ? "select groupwithpriorindex from axactivetasks a where " : "select groupwithpriorindex,eventdatetime from axactivetasks a where ") +
                     $"lower(ProcessName) = {QL(processName)} and lower(TaskName) = {QL(taskName)} and " +
-                    $"lower(Transid) = {QL(transId)} and lower(Keyvalue) = {QL(keyValue)} order by eventdatetime desc");
+                    $"lower(Transid) = {QL(transId)} and lower(Keyvalue) = {QL(keyValue)}" +
+                    (restCopy ? string.Empty : " order by eventdatetime desc"));
                 return rows.Count > 0 ? Str(rows[0], "groupwithpriorindex") : string.Empty;
             }
             catch (Exception ex)
@@ -235,13 +244,14 @@ namespace AxPeg.Services.Peg
         }
 
         /// <summary>IsSameGroupedIndexTaskExistsAndActive: another task of the same group is still open.</summary>
-        protected async Task<(bool Active, string GroupWithPriorIndex)> IsSameGroupedIndexTaskExistsAndActiveCoreAsync(string keyValue, string curProcessName, string taskName, string transId)
+        /// <remarks>The TASBPegObj copy (<paramref name="restCopy"/>) also filters the open tasks by transid.</remarks>
+        protected async Task<(bool Active, string GroupWithPriorIndex)> IsSameGroupedIndexTaskExistsAndActiveCoreAsync(string keyValue, string curProcessName, string taskName, string transId, bool restCopy = false)
         {
             string groupWithPriorIndex = string.Empty;
             try
             {
-                groupWithPriorIndex = await GetGroupWithPriorIndexNoCoreAsync(keyValue, curProcessName, taskName, transId);
-                string taskNames = await GetSameGroupedIndexTaskNamesCoreAsync(keyValue, curProcessName, taskName, transId, groupWithPriorIndex);
+                groupWithPriorIndex = await GetGroupWithPriorIndexNoCoreAsync(keyValue, curProcessName, taskName, transId, restCopy);
+                string taskNames = await GetSameGroupedIndexTaskNamesCoreAsync(keyValue, curProcessName, taskName, transId, groupWithPriorIndex, restCopy);
                 if (taskNames == string.Empty)
                 {
                     return (false, groupWithPriorIndex);
@@ -249,7 +259,9 @@ namespace AxPeg.Services.Peg
 
                 List<DataRow> rows = await QueryAsync(
                     "select TaskId from AxActiveTasks a where " +
-                    $"lower(ProcessName) = {QL(curProcessName)} and lower(TaskName) in ({taskNames.ToLowerInvariant()}) and " +
+                    $"lower(ProcessName) = {QL(curProcessName)} and " +
+                    (restCopy ? $"lower(transid)={QL(transId)} and " : string.Empty) +
+                    $"lower(TaskName) in ({taskNames.ToLowerInvariant()}) and " +
                     $"lower(Keyvalue) = {QL(keyValue)} and " +
                     " not exists(select taskid from AxActiveTaskStatus b where a.taskid=b.taskid )");
                 return (rows.Count > 0, groupWithPriorIndex);

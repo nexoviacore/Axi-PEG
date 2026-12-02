@@ -64,6 +64,7 @@ namespace AxPeg.Services.PegRest
             ctx.PEGTaskEventDateTime = string.Empty;
             ctx.GlobTaskId = string.Empty;
             ctx.IsPEGV2 = true;
+            ctx.AsbRestCopy = true;
             ctx.CurTaskIsSubTask = false;
             ctx.AxSubTasksParentTask = string.Empty;
             ctx.AxGroupWithPriorIndex = string.Empty;

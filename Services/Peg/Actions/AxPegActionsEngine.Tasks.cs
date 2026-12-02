@@ -13,7 +13,7 @@ namespace AxPeg.Services.Peg.Actions
     public sealed partial class AxPegActionsEngine
     {
         private static bool IsReturnOrRecall(PegActionsContext ctx) =>
-            ServiceSection(ctx) is "axreturn" or "axrecall";
+            ctx.AsbRestCopy ? ServiceSection(ctx) == "axreturn" : ServiceSection(ctx) is "axreturn" or "axrecall";
 
         private static int? RowIndexNo(DataRow row) =>
             int.TryParse(Str(row, "IndexNo").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : null;
@@ -267,14 +267,14 @@ namespace AxPeg.Services.Peg.Actions
             }
 
             (bool active, string groupWithPriorIndex) =
-                await IsSameGroupedIndexTaskExistsAndActiveCoreAsync(ctx.GlobKeyValue, curProcessName, curTaskName, transId);
+                await IsSameGroupedIndexTaskExistsAndActiveCoreAsync(ctx.GlobKeyValue, curProcessName, curTaskName, transId, ctx.AsbRestCopy);
             if (active)
             {
                 Log.Debug("GetNextTask_PEGV2/ Parallel taks found and the task is active. So skipping the GetNextTask process now.");
                 return;
             }
 
-            string maxIndexNo = await GetMaxIndexNoCoreAsync(ctx.GlobKeyValue, curProcessName, groupWithPriorIndex);
+            string maxIndexNo = await GetMaxIndexNoCoreAsync(ctx.GlobKeyValue, curProcessName, groupWithPriorIndex, ctx.AsbRestCopy);
             if (!int.TryParse(maxIndexNo.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxIndex))
             {
                 return;
@@ -732,7 +732,11 @@ namespace AxPeg.Services.Peg.Actions
                     record.Submit("returncomments", Str(row, "returncomments"), 'c');
                     record.Submit("escalation", Str(row, "escalation"), 'c');
                     record.Submit("reminder", Str(row, "reminder"), 'c');
-                    record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    if (!ctx.AsbRestCopy)
+                    {
+                        record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    }
+
                     if (ctx.AxGroupWithPriorIndex == string.Empty)
                     {
                         ctx.AxGroupWithPriorIndex = indexNo;
@@ -895,7 +899,11 @@ namespace AxPeg.Services.Peg.Actions
                     record.Submit("returncomments", Str(row, "returncomments"), 'c');
                     record.Submit("escalation", Str(row, "escalation"), 'c');
                     record.Submit("reminder", Str(row, "reminder"), 'c');
-                    record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    if (!ctx.AsbRestCopy)
+                    {
+                        record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    }
+
                     record.Submit("groupwithpriorindex", Str(row, "groupwithpriorindex"), 'c');
                 }
                 else
@@ -906,7 +914,11 @@ namespace AxPeg.Services.Peg.Actions
                     record.Submit("returncomments", Str(row, "returncmt"), 'c');
                     record.Submit("escalation", Str(row, "escalation"), 'c');
                     record.Submit("reminder", Str(row, "reminder"), 'c');
-                    record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    if (!ctx.AsbRestCopy)
+                    {
+                        record.Submit("usebusinessdatelogic", Str(row, "usebusinessdatelogic"), 'c');
+                    }
+
                     if (ctx.AxGroupWithPriorIndex == string.Empty)
                     {
                         ctx.AxGroupWithPriorIndex = indexNo;
@@ -992,7 +1004,9 @@ namespace AxPeg.Services.Peg.Actions
                     }
                     else if (Str(row, "orphan_autoapproval").ToLowerInvariant() == "t")
                     {
-                        await DoAutoApprovalForOrphanTasksAsync(ctx, transId, taskId, processName, taskName, keyField, keyValue);
+                        // TASBPegObj ran it on a new TAxPEGActions (TransType := pTransid, its ASBDataObj).
+                        PegActionsContext orphanCtx = ctx.AsbRestCopy ? ChildContext(ctx, transId, ctx.HostFormSession) : ctx;
+                        await DoAutoApprovalForOrphanTasksAsync(orphanCtx, transId, taskId, processName, taskName, keyField, keyValue);
                     }
                 }
             }
@@ -1048,7 +1062,7 @@ namespace AxPeg.Services.Peg.Actions
                         _ => string.Empty,
                     };
                     break;
-                case "7":
+                case "7" when !ctx.AsbRestCopy:
                     toUser = ctx.SessionUserName;
                     break;
             }

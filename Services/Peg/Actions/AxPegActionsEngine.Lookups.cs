@@ -462,6 +462,21 @@ namespace AxPeg.Services.Peg.Actions
                   " and exists(select taskid from AxActiveTaskStatus b where a.taskid=b.taskid and lower(taskstatus) <> 'skipped' " +
                   " order by eventdatetime,IndexNo,SubIndexNo desc) ";
             List<DataRow> rows = await QueryAsync(sql);
+            if (rows.Count == 0 && ctx.AsbRestCopy)
+            {
+                // TASBPegObj: no make task of this transid, so the initiator's make task of any transid.
+                sql = await IsOracleAsync()
+                    ? "WITH FilteredTasks AS ( SELECT a.*  FROM AxActiveTasks a " +
+                      $" WHERE lower(ProcessName) = {QL(processName)} AND lower(tasktype) = 'make' " +
+                      $" AND lower(KeyValue) = {QL(keyValue)} AND lower(initiator) = {QL(ctx.AxTaskInitiator)}" +
+                      " AND EXISTS (  SELECT 1  FROM AxActiveTaskStatus b  WHERE a.taskid = b.taskid  AND lower(taskstatus) <> 'skipped'  )  ) " +
+                      " SELECT *  FROM FilteredTasks  ORDER BY eventdatetime, IndexNo, SubIndexNo DESC "
+                    : $"select * from AxActiveTasks a where lower(ProcessName)={QL(processName)} and lower(tasktype) = 'make' and " +
+                      $"lower(KeyValue)={QL(keyValue)} and lower(initiator)={QL(ctx.AxTaskInitiator)}" +
+                      " and exists(select taskid from AxActiveTaskStatus b where a.taskid=b.taskid and lower(taskstatus) <> 'skipped'  order by eventdatetime,IndexNo,SubIndexNo desc) ";
+                rows = await QueryAsync(sql);
+            }
+
             if (rows.Count == 0)
             {
                 Log.Debug("GetNextTaskForAxReturn_New/ Task not found.");

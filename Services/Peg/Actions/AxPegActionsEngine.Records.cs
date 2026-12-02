@@ -46,6 +46,12 @@ namespace AxPeg.Services.Peg.Actions
         public async Task UpdatePEGStatusInAxPegTransTableAsync(PegActionsContext ctx, string processName, string taskName,
             string transId, string keyValue, string status)
         {
+            if (ctx.AsbRestCopy)
+            {
+                await UpdatePEGStatusInAxPegTransTableRestAsync(ctx, processName, taskName, transId, keyValue, status);
+                return;
+            }
+
             string dbType = await DbTypeAsync();
             string tableName = "axpeg_" + Ident(transId);
             if (!await TableFoundAsync(tableName))
@@ -111,6 +117,85 @@ namespace AxPeg.Services.Peg.Actions
             if (updateOnFinalAction)
             {
                 await UpdateIntermediateMakeTasksPEGTablesAsync(ctx, transId, processName, keyValue, withdrawn, statusCode, statusText);
+            }
+        }
+
+        /// <summary>
+        /// TASBPegObj.UpdatePEGStatusInAxPegTransTable: the table has no WithDrawn column, the
+        /// record id is the form's last saved record, a withdrawal is status 6 with the fixed text,
+        /// and the intermediate make-task tables always get withdrawn 'F'. Errors after the table
+        /// check are logged and raised.
+        /// </summary>
+        private async Task UpdatePEGStatusInAxPegTransTableRestAsync(PegActionsContext ctx, string processName, string taskName,
+            string transId, string keyValue, string status)
+        {
+            string dbType = await DbTypeAsync();
+            string tableName = "axpeg_" + Ident(transId);
+            if (!await TableFoundAsync(tableName))
+            {
+                string createSql = dbType is "ms sql" or "mysql" or "postgre"
+                    ? $"Create table {tableName}(EventDateTime varchar(30),Transid varchar(5),ProcessName varchar(200),KeyValue varchar(500), Recordid Numeric(16),Status Numeric(1),StatusText Varchar(4000))"
+                    : dbType == "oracle"
+                        ? $"Create table {tableName}(EventDateTime varchar2(30),Transid varchar(5),ProcessName varchar2(200),KeyValue varchar2(500),Recordid Number(16),Status Number(1),StatusText Varchar2(4000))"
+                        : string.Empty;
+                try
+                {
+                    await ExecAsync(createSql);
+                }
+                catch (Exception ex)
+                {
+                    Log.Debug(ex, "Firing SQL {Sql} <error>", createSql);
+                    return;
+                }
+            }
+
+            try
+            {
+                var record = new XdsRecord();
+                record.Submit("EventDateTime", GetPEGTaskEventDateTime(ctx), 'c');
+                record.Submit("Transid", transId, 'c');
+                record.Submit("ProcessName", processName, 'c');
+                record.Submit("KeyValue", keyValue, 'c');
+                record.Submit("Recordid", FloatToStr(RequireForm(ctx, "UpdatePEGStatusInAxPegTransTable").LastSavedRecordId), 'n');
+
+                bool updateOnFinalAction = true;
+                string statusCode;
+                string statusText;
+                string lowerStatus = status.ToLowerInvariant();
+                if (ctx.IsFinalApproval && lowerStatus == "approved")
+                {
+                    statusCode = "1";
+                    statusText = "Task " + taskName + " is approved by " + ctx.SessionUserName + ".";
+                }
+                else if (lowerStatus == "rejected")
+                {
+                    statusCode = "2";
+                    statusText = "Task " + taskName + " is rejected by " + ctx.SessionUserName + ".";
+                }
+                else if (lowerStatus == "withdrawn")
+                {
+                    statusCode = "6";
+                    statusText = "Task " + taskName + " is withdrawn by " + ctx.SessionUserName + ".";
+                }
+                else
+                {
+                    statusCode = "0";
+                    statusText = processName + " process is in progress.";
+                    updateOnFinalAction = false;
+                }
+
+                record.Submit("Status", statusCode, 'n');
+                record.Submit("StatusText", statusText, 'c');
+                await AddOrEditAsync(tableName, $" ProcessName = {Q(processName)} and KeyValue = {Q(keyValue)}", record);
+                if (updateOnFinalAction)
+                {
+                    await UpdateIntermediateMakeTasksPEGTablesAsync(ctx, transId, processName, keyValue, "F", statusCode, statusText);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Debug("Error in UpdatePEGStatusInAxPegTransTable {Message}", ex.Message);
+                throw;
             }
         }
 

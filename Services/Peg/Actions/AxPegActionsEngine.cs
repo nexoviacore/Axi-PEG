@@ -47,6 +47,20 @@ namespace AxPeg.Services.Peg.Actions
             ctx.Form ?? throw new InvalidOperationException($"{routine}: the form runtime (dbCall) is not assigned.");
 
         /// <summary>Sdef dereferences without an Assigned check (see <see cref="RequireForm"/>).</summary>
+        /// <summary>
+        /// A new TAxPEGActions created for one call: TransType, the host's ASBDataObj and the
+        /// session; every other field at its default.
+        /// </summary>
+        public static PegActionsContext ChildContext(PegActionsContext ctx, string transType, IPegFormSession? hostFormSession) => new()
+        {
+            SessionUserName = ctx.SessionUserName,
+            AppName = ctx.AppName,
+            TransType = transType,
+            HostFormSession = hostFormSession,
+            ShortDateFormat = ctx.ShortDateFormat,
+            LongTimeFormat = ctx.LongTimeFormat,
+        };
+
         private static PegStructInfo RequireStruct(PegActionsContext ctx, string routine) =>
             ctx.Struct ?? throw new InvalidOperationException($"{routine}: the form definition (Sdef) is not assigned.");
 
