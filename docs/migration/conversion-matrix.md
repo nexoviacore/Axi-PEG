@@ -67,3 +67,36 @@ Intentional parity deviations (ADR 0007):
 - **AddRecToAxActiveTasks_PEGV2** returns when the task row is missing.
 - **HasTstructData:** TJSONObject allowed duplicate keys. JsonObject keeps one pair per name, with the first value of a repeated rewritten key.
 - **GetSaveFormPayLoad** detaches the save input from its old parent before wrapping it. The Pascal gave one object two parents.
+
+## uStoredata 2.pas - in progress
+
+`Services/Storage/StoreData*.cs` ports TStoreData group by group. One `StoreData` instance belongs to one form session, as the Pascal object did. It runs on the caller's connection and transaction.
+
+| Group | Routines | Status |
+| --- | --- | --- |
+| 1. In-memory field and row store | SetFieldValue, DirectSubmitValue, SubmitValue, SetRecFieldValue, Get*Index, GetFieldValue/Rec/Data, Get/SetParentDocId, GetParentRowNo, RowCount, GetRowCount, InsertRow, InsertFrameRow, DeleteRow (both), DeleteSubFormRow, sub-grid helpers, AddGridRow, row maps (Sg2Pg ... DeleteRowList), AfterSort, SetCurrencyDec, SetPrimaryTablename, SetParentFrames | Ported; smoke tests only |
+| 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb | Pending |
+| 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, autogen numbering, tree links, images, SetTransType cursors | Pending |
+| 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, CancelTrans, history routines, IsTransChanged | Pending |
+| 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList | Pending |
+| 6. PEG hooks | InitPEG, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, IsProcessOnHold, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks | Pending |
+
+Open items:
+
+- **Form definition reconstructed:** uStructDef (`TStructDef`, `pFld`, `pFrm`) is not in the sources. `StructDef` holds only the members TStoreData reads, named as in the Pascal.
+- **Map definitions missing:** uMDMap (`TMDMap`) is not in the sources. DeleteRow calls it through `IStoreDataMDMap`.
+- **Reconstructed helpers:** `gf.Pad` is taken as left-justified to the width. `gf.MaxRecid` is 15, which is the only width that puts the table name at column 24 as SetParentDocId reads it. `StrToDateTime` follows the session's short date format (`PegLegacy.StrToDateTime`).
+- **Not wired yet:** the existing `FormPersistenceService` is still the simplified version, and nothing creates a `StoreData` yet.
+
+Kept as in the Pascal (behavior, not a fix):
+
+- `TList.Sort` is an unstable quicksort, and each field's DataRows stores list indexes. `DelphiList.QuickSort` reproduces the RTL algorithm so equal records end in the same order.
+- AddGridRow submits only the frame's first field for the new row (its inner loop indexes with `k`, not `j`).
+- DeleteRow (without init) adds one more `DC<frame>=d<row>,` entry for every existing entry of another frame.
+- DeletedSubgridRedids and DeleteRow test the lists with substring matches, so `1,` also matches `11,`.
+
+Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined:
+
+- GetPRow left its result unset when no record matched. It returns 0.
+- DelRowRecWithSdRow read an uninitialized screen row when no map matched. It then moves only the rows after the store data row.
+- SetRowRec left the frame and screen row of a new map uninitialized. They are 0.

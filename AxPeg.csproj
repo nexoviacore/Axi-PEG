@@ -25,6 +25,9 @@
 
   <ItemGroup>
     <Compile Remove="AxPeg.Tests\**\*.cs" />
+    <!-- Keep the test project's build output out of the web project's content, or each build copies it back in one level deeper. -->
+    <Content Remove="AxPeg.Tests\**" />
+    <None Remove="AxPeg.Tests\**" />
   </ItemGroup>
 
 </Project>

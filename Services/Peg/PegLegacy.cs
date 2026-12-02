@@ -415,6 +415,99 @@ namespace AxPeg.Services.Peg
             return s.Substring(start, Math.Min(count, s.Length - start));
         }
 
+        /// <summary>
+        /// SysUtils.StrToDateTime with the session's short date format: the date order (D/M/Y)
+        /// comes from the format, parts are split on the date separator, the year may have 2
+        /// digits (TwoDigitYearCenturyWindow 50) and an hh:nn[:ss[.zzz]] time may follow.
+        /// Raises FormatException (EConvertError) for anything else.
+        /// </summary>
+        public static DateTime StrToDateTime(string value, string delphiShortDateFormat, char dateSeparator)
+        {
+            FormatException Invalid() => new($"'{value}' is not a valid date and time");
+
+            string text = value.Trim();
+            string datePart = text;
+            string timePart = string.Empty;
+            int space = text.IndexOf(' ');
+            if (space >= 0)
+            {
+                datePart = text.Substring(0, space);
+                timePart = text.Substring(space + 1).Trim();
+            }
+
+            string order = new string(delphiShortDateFormat.ToLowerInvariant().Where(c => c == 'd' || c == 'm' || c == 'y').Distinct().ToArray());
+            string[] parts = datePart.Split(dateSeparator);
+            if (parts.Length != 3 || order.Length != 3)
+            {
+                throw Invalid();
+            }
+
+            int day = 0, month = 0, year = 0;
+            bool twoDigitYear = false;
+            for (int i = 0; i < 3; i++)
+            {
+                if (parts[i].Length == 0 || !int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+                {
+                    throw Invalid();
+                }
+
+                switch (order[i])
+                {
+                    case 'd': day = number; break;
+                    case 'm': month = number; break;
+                    default:
+                        year = number;
+                        twoDigitYear = parts[i].Length <= 2;
+                        break;
+                }
+            }
+
+            if (twoDigitYear)
+            {
+                int now = DateTime.Now.Year;
+                year += now - now % 100;
+                if (year < now - 50)
+                {
+                    year += 100;
+                }
+            }
+
+            TimeSpan time = TimeSpan.Zero;
+            if (timePart != string.Empty)
+            {
+                string[] clock = timePart.Split(':');
+                if (clock.Length < 2 || clock.Length > 3)
+                {
+                    throw Invalid();
+                }
+
+                string[] secondsAndMs = clock.Length == 3 ? clock[2].Split('.') : new[] { "0" };
+                if (!int.TryParse(clock[0], NumberStyles.None, CultureInfo.InvariantCulture, out int hour) ||
+                    !int.TryParse(clock[1], NumberStyles.None, CultureInfo.InvariantCulture, out int minute) ||
+                    !int.TryParse(secondsAndMs[0], NumberStyles.None, CultureInfo.InvariantCulture, out int second))
+                {
+                    throw Invalid();
+                }
+
+                int ms = secondsAndMs.Length > 1 && int.TryParse(secondsAndMs[1], NumberStyles.None, CultureInfo.InvariantCulture, out int parsedMs) ? parsedMs : 0;
+                if (hour > 23 || minute > 59 || second > 59 || ms > 999)
+                {
+                    throw Invalid();
+                }
+
+                time = new TimeSpan(0, hour, minute, second, ms);
+            }
+
+            try
+            {
+                return new DateTime(year, month, day).Add(time);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                throw Invalid();
+            }
+        }
+
         private static string DelphiToDotNetFormat(string format, bool isTime)
         {
             var builder = new StringBuilder();
