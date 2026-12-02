@@ -32,6 +32,9 @@ namespace AxPeg.Services.Storage
         public bool IsPegAttached { get; set; }
         public bool IsAmendmentEnabled { get; set; }
 
+        /// <summary>TrackAllFields: track changes records every field, not only those in TRACKFIELDS.</summary>
+        public bool TrackAllFields { get; set; }
+
         /// <summary>HasAutoGenFields: the form has auto-numbered fields (Sequence table).</summary>
         public bool HasAutoGenFields { get; set; }
 
@@ -115,6 +118,10 @@ namespace AxPeg.Services.Storage
     public sealed class StructField
     {
         public string FieldName { get; set; } = string.Empty;
+
+        /// <summary>Caption: the field's label, written to the change history.</summary>
+        public string Caption { get; set; } = string.Empty;
+
         public int FrameNo { get; set; }
         public string TableName { get; set; } = string.Empty;
 

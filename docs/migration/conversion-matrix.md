@@ -37,6 +37,8 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Desktop cache kept:** SetAutoGenList still reads and writes the .pfx/.agf/.pff files when `IsService` is false.
 - **Later groups:** StoreTrans calls SendToSites and InsertinOutboundTable (group 5; until then they raise NotImplementedException when a form uses them) and HasPegActiveTasks, SaveAmend, CheckAxProcessDef and CallPEGApproveUsingTaskId (group 6; hooks that log "AxPEG is not assigned" until wired). MDMap.Submit is `IStoreDataMDMap.SubmitAsync`.
 - **Transactions:** SetPrefix started and committed its own transaction when none was open. The port always runs on the caller's transaction.
+- **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
@@ -53,6 +55,8 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **Axpert session state:** `gf.bAxPegReadOnlyTrans` and `gf.sAxPegStatus` are now `PegContext.AxPegReadOnlyTrans` and `PegContext.AxPegStatus`. The host passes them in and reads them back. `IsPegEdit` is a host input.
 - **uAxAmend missing:** `uAxAmend.pas` (`TAxAmend`) is not in the provided sources. `PendingPegAmendmentStore` raises, so SaveAmend fails rather than start an amendment process without its AxAmend record.
 - **JSON escaping:** `PegJsonObject` reproduces TJSONObject ordering and duplicate keys. How the legacy RTL escapes `/` and non-ASCII characters needs parity verification.
+- **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** no load endpoint calls `IsPegTaskInitiatedAsync` or `FetchAmendForLoadDataAsync`.
 
 ## uAxPEGActions 1.pas - open items
@@ -66,6 +70,8 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **AxForward and AxReturn never worked:** both set `dbm := nil` before their first query, so every legacy call raised an access violation. AxForward swallowed the error and returned nil. AxReturn raised from its except handler. The port runs both routines as written, so their behavior has no legacy evidence. **Needs business-owner confirmation** before AxForward or AxReturn is exposed.
 - **Auto forward of check tasks never worked:** AutoForwardTaskIfSameUserFound sends an `axcheck` request to AxApprove, which reads the `axapprove` section, finds no username and raises. DoAutoForwardForSameUser logs the failure. The port keeps this behavior.
 - **Unreachable or unused paths kept (ADR 0012):** the V1 paths (`bIsPEGV2` is always true), PushNotification (its callers are commented out), IsAmendmentProcess (its callers are commented out), and ChangeFormatForSplitresult, MakeValidJsonString and MakeValidXMLString.
+- **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** no endpoint calls the actions. `AxPegActionsService` still holds the simplified versions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
 
 Intentional parity deviations (ADR 0007):
@@ -91,7 +97,7 @@ Intentional parity deviations (ADR 0007):
 | 1. In-memory field and row store | SetFieldValue, DirectSubmitValue, SubmitValue, SetRecFieldValue, Get*Index, GetFieldValue/Rec/Data, Get/SetParentDocId, GetParentRowNo, RowCount, GetRowCount, InsertRow, InsertFrameRow, DeleteRow (both), DeleteSubFormRow, sub-grid helpers, AddGridRow, row maps (Sg2Pg ... DeleteRowList), AfterSort, SetCurrencyDec, SetPrimaryTablename, SetParentFrames | Ported; smoke tests only |
 | 2. Load | LoadTrans, LoadIntoDataSet, LoadTransForWeb, LoadIntoDataSetForWeb, GetValueFromTable, LoadNotSavedFields, LoadChildTrans, LoadTrackDetails, RowCountForWeb, GetTableId | Ported; smoke tests only |
 | 3. Save | StoreTrans, SaveRow, AddRow, RemoveDeletedRows, EndSave, UpdateNonGridRecordId, StoreParentRecordId, StoreChildTrans, CloseCursors, autogen numbering (SetAutoGenList, GetLastNo, GetPrefixFieldValue, SetPrefix, CheckAutoGen, NoAutoGen, RemoveNoAutoGen, GetUserActivePrefix, GetActivePrefix, UpdateRecIdInAutoGenData), tree links, images (SaveImages, DeleteImages, RemoveImagesForDeletedRows, DeleteAllImages, GetString, CountNumberOfAt), IsProcessOnHold | Ported; smoke tests only |
-| 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, CancelTrans, history routines, IsTransChanged | Pending |
+| 4. Delete, cancel and history | DeleteTrans, CanDeleteTrans, IsTransRecord, CancelTrans, CanCancelTransaction, IsTransChanged, MakeList, SaveToHistory, SaveHistoryToDB, SaveHistoryToTable, PrepareHistoryDetails, SaveCancelRemarksToHistotyTable, SetChildTrackListToParent, GetNoofTimesModified | Ported; smoke tests only |
 | 5. Outbound and site sync | InsertinOutboundTable, CheckInsertToOutbound, SendToSites, DoSend, Writepkt, SaveList | Pending |
 | 6. PEG hooks | InitPEG, CheckAxProcessDef, IsPegTaskInitiated, CancelPEGActiveTasks, CallPEGApproveUsingTaskId, ConvertSDtoRapidSaveInputJSON, PushSaveDataToQueue, IsProcessOnHold, SaveAmend, FetchAmendForLoadData, HasPegActiveTasks | Pending |
 
@@ -100,6 +106,8 @@ Open items:
 - **Form definition reconstructed:** uStructDef (`TStructDef`, `pFld`, `pFrm`) is not in the sources. `StructDef` holds only the members TStoreData reads, named as in the Pascal.
 - **Map definitions missing:** uMDMap (`TMDMap`) is not in the sources. DeleteRow calls it through `IStoreDataMDMap`.
 - **Reconstructed helpers:** `gf.Pad` is taken as left-justified to the width. `gf.MaxRecid` is 15, which is the only width that puts the table name at column 24 as SetParentDocId reads it. `StrToDateTime` follows the session's short date format (`PegLegacy.StrToDateTime`).
+- **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
+- **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
 - **Not wired yet:** the existing `FormPersistenceService` is still the simplified version, and nothing creates a `StoreData` yet.
 
 Kept as in the Pascal (behavior, not a fix):
@@ -118,6 +126,13 @@ Kept as in the Pascal (behavior, not a fix):
 - CheckAutoGen looks for used numbers in the table without the schema prefix.
 - GetPrefixFieldValue stores a single quote as the prefixfield of a new dynamic-prefix row. In the PostAutoGen insert path the memory number it records is replaced by the formatted number it returns.
 - A failed dynamic-prefix insert that is not a unique-key error is raised; on Postgres a unique-key failure also aborts the caller's transaction, as it did in the Pascal.
+- DeleteTrans ignores its RecordId argument and deletes by `<primary table>id = PrimaryTableId` in every table of the form. It leaves TableName at the last table deleted from.
+- CancelTrans probes each table for the cancel columns on the caller's transaction and skips a table whose probe or update fails; on Postgres that failure also aborts the caller's transaction. Cancel history is written before the "Error in cancellation" check, and the map submit runs even when the transaction was already cancelled.
+- CancelTrans applies the time zone shift only to a caller-set ModifiedOn, and only to its date part (`strtodate`).
+- MakeList's condition is `((tracked) and (has table)) or DetailStruct`, so a detail structure records every field. Numeric fields are compared with StrToFloat, which raises on an empty value.
+- The history memo adds the existing ChangedValue lines after the new ones, and SaveHistoryToTable's modno is stored as text, so `max(modno)` compares text.
+- SaveHistoryToDB's `rowno = -1` branch runs only when OldRow is -1, since a deleted row's rowno was already replaced by OldRow. A detail structure's field line has Parent_Row_Field_Caption appended without a comma.
+- IsTransChanged compares each record with the first record of the same name and row, so only deleted rows (all at row -1) can differ. An empty number keeps the previous numeric field's value (0 at the start here; the Pascal's locals were uninitialised).
 - A popup row whose parent row comes before the previous popup row's parent raises "Improper RowOrder in Sub form".
 
 Intentional parity deviations (ADR 0007), group 2:
@@ -131,6 +146,7 @@ Intentional parity deviations (ADR 0007), group 3:
 - GetPrefixFieldValue read the sequence row and then locked it, so two sessions could read the same lastno and save the same number. The row is now read by the locking query (`... for update`).
 - GetPrefixFieldValue ran its lock query twice; it runs once.
 - SaveImages exited early without restoring AxpImagePath when it had cleared it for a frame without an image path. It is restored.
+- Group 4 table, schema and id-column names are checked as identifiers before they are concatenated into delete, cancel and history SQL.
 - Values from a form field or a stored row that are concatenated into save SQL as numbers (record ids, generated ids) are checked as numbers; text values are quoted.
 
 Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined:
@@ -140,4 +156,6 @@ Intentional parity deviations (ADR 0007), undefined Pascal behavior made defined
 - SetRowRec left the frame and screen row of a new map uninitialized. They are 0.
 - StoreTrans and UpdateNonGridRecordId read `AsGrid` and `EncryptValue` of a record with no form field (for example a table id field) and failed. Such a record is treated as not a grid row and not encrypted.
 - RefreshAutoGen was called without checking it was assigned. When the form gives none, nothing is refreshed.
+- SaveToHistory dereferenced a missing field definition; it raises "Field <name> is not defined in <transid>". SaveHistoryToDB treats a record with no form field as not a grid row (row 0).
+- PrepareHistoryDetails passed uninitialised locals to SaveHistoryToDB for a new transaction; that path does not read them, so 0 is passed.
 - LoadIntoDataSet read `ParentRowDefined[n]` past the end of the string when it was shorter than the popup frame list. A missing entry reads as not 't' (the frame stores ParentRecordId).
