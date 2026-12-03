@@ -208,22 +208,18 @@ namespace AxPeg.Services
                 await _dbRepo.OpenConnectionAsync(appName);
                 bool isV2 = false;
 
-                if (!string.IsNullOrEmpty(transId))
+                // TASBPegObj.IsPEGV2Process: CheckAxProcessDef(transid, 'v2'), i.e. an active
+                // axprocessdefv2 step exists. Without a transid the process name is matched the same
+                // way (the schema has no V1/V2 flag: axprocessdef has no "version" column and
+                // axpdef_peg_processmaster no "IsPEGV2"). Active is stored as 'T'/'F'.
+                string filter = !string.IsNullOrEmpty(transId)
+                    ? $"LOWER(transid) = '{EscapeSqlLiteral(transId.ToLowerInvariant())}'"
+                    : $"LOWER(processname) = '{EscapeSqlLiteral((processName ?? string.Empty).ToLowerInvariant())}'";
+                string sql = $"SELECT COUNT(*) FROM axprocessdefv2 WHERE {filter} AND UPPER(active) = 'T'";
+                var table = await _dbRepo.ExecuteQueryAsync(sql);
+                if (table != null && table.Rows.Count > 0)
                 {
-                    // Match legacy CheckAxProcessDef(transId, 'v2') behavior
-                    string sql = $"SELECT COUNT(*) FROM axprocessdefv2 WHERE LOWER(transid) = '{transId.ToLower()}' AND active = 't'";
-                    var table = await _dbRepo.ExecuteQueryAsync(sql);
-                    if (table != null && table.Rows.Count > 0)
-                    {
-                        int count = Convert.ToInt32(table.Rows[0][0]);
-                        isV2 = count > 0;
-                    }
-                }
-                else
-                {
-                    string where = $"processname='{processName}' and version='V2'";
-                    int count = await _dbRepo.GetDataRowCountAsync("axprocessdef", "processname", where, string.Empty);
-                    isV2 = count > 0;
+                    isV2 = Convert.ToInt32(table.Rows[0][0]) > 0;
                 }
                 
                 await _cache.StringSetAsync(appName, cacheKey, isV2.ToString().ToLower(), 3600); // cache for 1 hour
