@@ -39,4 +39,12 @@
     <None Remove="AxPeg.Tests\**" />
   </ItemGroup>
 
+  <!--
+    ARM's AppSettingsService (created by AxExtend) reads AppSettings.ini from the folder ABOVE the
+    executable's folder (for dotnet run: bin\Debug\AppSettings.ini). Copy it there after each build.
+  -->
+  <Target Name="CopyArmAppSettings" AfterTargets="Build" Condition="Exists('AppSettings.ini')">
+    <Copy SourceFiles="AppSettings.ini" DestinationFolder="$([System.IO.Path]::GetFullPath('$(OutDir)..'))" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>
