@@ -1,0 +1,1130 @@
+{
+  "info": {
+    "_postman_id": "f7293183-f8db-4481-8338-ede39115273c",
+    "name": "AxPeg - SBPegRest",
+    "description": "AxPeg (.NET port of the legacy ASBPegRest PEG service). Every action takes the legacy body {\"<action>\": {...}} and answers HTTP 200 with the result or error in the body.\n\nRun order: 1. Validation works with no database. 2-3 need a dev database, a real open task (fill the environment) and the session check (B1, issue #16).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Validation (no database)",
+      "description": "Request validation that answers before any database work. Runs against any local AxPeg.",
+      "item": [
+        {
+          "name": "AxApprove - missing axpapp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: application(axpapp) not specified', () => {",
+                  "    pm.expect(body.error.status).to.eql('failed');",
+                  "    pm.expect(body.error.msg).to.include(\"application(axpapp) not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: Username not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"Username not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: Password not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"Password not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed. The password must be non-empty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing transid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: Transid not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"Transid not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing taskid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: TaskId not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"TaskId not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: Status not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"Status not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject - missing axpapp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: application(axpapp) not specified', () => {",
+                  "    pm.expect(body.error.status).to.eql('failed');",
+                  "    pm.expect(body.error.msg).to.include(\"application(axpapp) not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreject\": {\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"rejected\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSend - missing axpapp",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: application(axpapp) not specified', () => {",
+                  "    pm.expect(body.error.status).to.eql('failed');",
+                  "    pm.expect(body.error.msg).to.include(\"application(axpapp) not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSend"
+              ]
+            },
+            "description": "No database needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axsend\": {\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. PEG actions",
+      "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+      "item": [
+        {
+          "name": "AxApprove",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. userdata: the form's field values to save with the approval ({} saves nothing).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Approved from Postman\",\n    \"nextleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreject\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"rejected\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Rejected from Postman\",\n    \"ispeg\": \"true\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxCheck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxCheck",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxCheck"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axcheck\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"checked\",\n    \"statustext\": \"Checked from Postman\",\n    \"ispeg\": \"true\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxForward",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxForward",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxForward"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axforward\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"forwarded\",\n    \"statustext\": \"Forwarded from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - to initiator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. returnto: 0 initiator, 1 prior index; or name a level in returnleveltask.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSend",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSend"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axsend\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"sendtouser\": \"{{sendtouser}}\",\n    \"sendtoactor\": \"\",\n    \"comments\": \"Sent from Postman\",\n    \"recordid\": \"{{recordid}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxWithdraw",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxWithdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxWithdraw"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axwithdraw\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"withdrawn\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Withdrawn from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSkip",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSkip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSkip"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axskip\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"skipped\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxRecall",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxRecall",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxRecall"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axrecall\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"comments\": \"Recalled from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GetMetaData",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No error in body', () => pm.expect(pm.response.json().error, JSON.stringify(pm.response.json())).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/GetMetaData",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "GetMetaData"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"getmetadata\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"processname\": \"{{processname}}\",\n    \"taskname\": \"{{taskname}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Amendment (uAxAmend)",
+      "description": "Amendment flow (uAxAmend). Needs an amendment-enabled form whose saved record ({{recordid}}) has a pending amendment in AxAmend, plus B1. ",
+      "item": [
+        {
+          "name": "AxApprove - amendment (AcceptAmend on final approval)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});",
+                  "// On the final approval AcceptAmend restores the amendment into the record and saves it:",
+                  "// check the record's fields in the database, and the 'AxAmend/AcceptAmend' lines in the AxPeg console."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Needs an amendment-enabled form whose saved record ({{recordid}}) has a pending amendment in AxAmend, plus B1. On a non-final level this only approves; on the final level it runs AcceptAmend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"approved\",\n    \"statustext\": \"Amendment approved from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject - amendment (DiscardAmend)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});",
+                  "// DiscardAmend keeps the AxAmend rows, as the Pascal does (it returns before deleting)."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Needs an amendment-enabled form whose saved record ({{recordid}}) has a pending amendment in AxAmend, plus B1. Rejecting runs DiscardAmend, which keeps the AxAmend rows (Pascal parity).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreject\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"status\": \"rejected\",\n    \"statustext\": \"Amendment rejected from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{recordid}}\",\n    \"ispeg\": \"true\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Older routes",
+      "description": "CanInitiate / IsV2Process on AxPegService.",
+      "item": [
+        {
+          "name": "CanInitiate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answered (200 can initiate, 400 cannot)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/CanInitiate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "CanInitiate"
+              ]
+            },
+            "description": "ServiceResponse wrapper route (AxPegService). Needs a dev database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appName\": \"{{axpapp}}\",\n  \"processName\": \"{{processname}}\",\n  \"taskName\": \"{{taskname}}\",\n  \"indexNo\": \"1\",\n  \"keyValue\": \"{{keyvalue}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "IsV2Process",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/IsV2Process?appName={{axpapp}}&processName={{processname}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "IsV2Process"
+              ],
+              "query": [
+                {
+                  "key": "appName",
+                  "value": "{{axpapp}}"
+                },
+                {
+                  "key": "processName",
+                  "value": "{{processname}}"
+                }
+              ]
+            },
+            "description": "ServiceResponse wrapper route (AxPegService). Needs a dev database."
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response is JSON', () => pm.response.to.be.json);"
+        ]
+      }
+    }
+  ]
+}
