@@ -220,7 +220,7 @@ namespace AxPeg.Services.PegRest
             string J(string key) => GetJsonValue(request, serviceCall, key);
 
             // TstructDef.Create, plus the amendment flags of the request (AxForward reads none).
-            PegStructInfo sdef = await _forms.LoadStructAsync(transId);
+            PegStructInfo sdef = await _forms.LoadStructAsync(ctx, transId);
             ctx.Struct = sdef;
             if (action != TaskAction.Forward)
             {

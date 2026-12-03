@@ -7,9 +7,9 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 | # | Blocker | What it stops | Needs | Size |
 | --- | --- | --- | --- | --- |
 | B1 | Session check (`IAsbSession`) | Every REST call | `uASBCommonObj.pas`, or a decision to use `AxExtend.ValidateSession` | S |
-| B2 | Form definition (`TStructDef`) | Every action that loads or saves a form | `uStructDef.pas`, or the Axpert metadata table layout | M |
-| B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | The TEval / TProfitEval unit | L |
-| B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | `uASBDataObj.pas`, `uDbCall.pas` | L |
+| B2 | Form definition (`TStructDef`) | Every action that loads or saves a form | ✅ Built on ARM `AxStructDef` (not run yet) | Done* |
+| B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | ✅ Built on ARM `AxParser` (not run yet) | Done* |
+| B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `StoreData` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
 | B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | `uAxAmend.pas` | M |
 | B6 | RabbitMQ and mail | Notifications (actions still succeed without them) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
 | B7 | PEG start on save | Starting a new process from AxPeg | A decision on who saves the form | Decision |
@@ -32,7 +32,11 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 ---
 
+\* Done = implemented and building; not yet run against a database or compared with the legacy service. See "Form runtime on ARM" in [conversion-matrix.md](conversion-matrix.md).
+
 ## B2. Form definition (TStructDef) — blocks form load and save
+
+**Status (2026-12-03):** implemented in `Services/FormRuntime/` on ARM's `AxStructDef.StructDef` (ARM-11.4, read-only). The plan below is kept for reference.
 
 **Today:** `Services/Storage/StructDef.cs` is a shape rebuilt from how `uStoredata 2.pas` uses it, but nothing fills it from the database. `IPegFormRuntime.LoadStructAsync` throws.
 
@@ -47,6 +51,8 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 ## B3. Expression parser (TEval) — blocks expressions
 
+**Status (2026-12-03):** implemented on ARM's `AxParserApp.AxParser`.
+
 **Today:** the ported code calls `Evaluate`, `GetVarValue`, `RegisterVar` on `IPegFormSession` and takes `EvalExpr` callbacks in `AxPegEngine`. Nothing implements them.
 
 **Why it matters:** process conditions, dynamic task parameters, validation and computed fields all run through the parser. Without it, PEG cannot pick the next task correctly.
@@ -60,6 +66,8 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 ---
 
 ## B4. Form session (TASBDataObj / TDbCall) — blocks saving userdata
+
+**Status (2026-12-03):** implemented by `ArmFormSession` (ARM `Validate` + ported `StoreData`). Still open: `CheckForAccess` (reported as unchecked), the GetJSON result format, value-format checks.
 
 **Today:** every action (AxApprove, AxReject, AxForward, AxSend, SaveForm, ...) loads the form, submits the user's values and validates and saves before it writes the task status. `PendingPegFormRuntime` throws at that point, so no action writes anything.
 

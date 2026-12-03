@@ -86,7 +86,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | .NET file | Role |
 | --- | --- |
 | `Services/Peg/Actions/PegActionsContext.cs` | Request-local state that replaces TAxPEGActions instance fields (`PegActionsContext`, `PegStructInfo`) |
-| `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession`, `PendingPegFormRuntime` |
+| `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession` (implemented by `Services/FormRuntime/`, see below) |
 | `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime`, `PendingPegAmendRuntime` |
 | `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
@@ -128,6 +128,24 @@ Used by more than one port.
 | `Repositories/StoreDataRepository.cs`, `Repositories/Interfaces/IStoreDataRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
 | `Program.cs` | DI registration of the engines and the Pending stubs | — |
 
+## Form runtime on ARM (no Pascal source)
+
+TStructDef, TEval and TDbCall / TASBDataObj are not in `PegModulesPascal/`. They are provided by the ARM microservice libraries (`D:\dotnet\Arm\ARM-11.4`, referenced read-only through `ArmRoot` in `AxPeg.csproj`).
+
+| .NET file | Role |
+| --- | --- |
+| `Services/FormRuntime/ArmFormRuntime.cs` | `IPegFormRuntime`: loads the form definition (ARM `StructDef`), builds the parser (ARM `AxParser`), validation (ARM `Validate`) and the ported `StoreData` per session |
+| `Services/FormRuntime/ArmFormSession.cs` | `IPegFormSession`: LoadData, Submit, Evaluate / RegisterVar / GetVarValue, ValidateAndSave; keeps `StoreData` and the ARM definition in step |
+| `Services/FormRuntime/ArmStructDefMapper.cs` | ARM `StructDef` → AxPeg `StructDef` (for StoreData) and `PegStructInfo` (for the actions) |
+| `Services/FormRuntime/ArmAxpertRuntime.cs` | Builds ARM `Utils` from the request (app, user, globalvars) on AxPeg's open connection |
+
+| ARM library used | Replaces |
+| --- | --- |
+| `AxStructDef` | TStructDef |
+| `AxParserApp` (`AxParser`) | TEval / TProfitEval |
+| `AxValidate` (`Validate`) | TDbCall field validation and expressions |
+| `ARMCommon`, `AxExtend` | Now built from the ARM checkout (were prebuilt DLLs in `AxExtend/`) |
+
 ## Pending stubs (missing Pascal units)
 
 These throw `NotSupportedException` (or only log) until the missing Axpert unit is supplied and ported.
@@ -135,7 +153,6 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 | Stub | File | Missing Pascal unit |
 | --- | --- | --- |
 | `PendingAsbSession` | `Services/PegRest/PegRestCollaborators.cs` | uASBCommonObj (`ValidateSessionForMob`) |
-| `PendingPegFormRuntime` | `Services/Peg/Actions/IPegFormRuntime.cs` | TASBDataObj, TDbCall, TStructDef, TEval |
 | `PendingPegAmendRuntime` | `Services/Peg/Actions/IPegAmendRuntime.cs` | uAxAmend |
 | `PendingPegAmendmentStore` | `Services/Peg/AxPegEngine.Amendment.cs` | uAxAmend |
 | `PendingPegActionsMessaging` | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |

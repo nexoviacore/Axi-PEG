@@ -44,7 +44,7 @@ namespace AxPeg.Services.Peg.Actions
                 // ASBDataObj.CreateAndSetDbCall when there is no dbCall or it holds another transaction.
                 if (ctx.HostFormSession == null || !string.Equals(ctx.HostFormSession.TransId, transId, StringComparison.OrdinalIgnoreCase))
                 {
-                    ctx.HostFormSession = await _forms.CreateSessionAsync(transId);
+                    ctx.HostFormSession = await _forms.CreateSessionAsync(ctx, transId);
                 }
 
                 IPegFormSession form = ctx.HostFormSession;

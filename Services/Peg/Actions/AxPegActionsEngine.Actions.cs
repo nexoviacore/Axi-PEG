@@ -113,7 +113,7 @@ namespace AxPeg.Services.Peg.Actions
         /// </summary>
         private async Task LoadStructWithAmendmentFlagsAsync(PegActionsContext ctx, string serviceCall, string transId, bool readNextLevelTask = false)
         {
-            PegStructInfo structInfo = await _forms.LoadStructAsync(transId);
+            PegStructInfo structInfo = await _forms.LoadStructAsync(ctx, transId);
             ctx.Struct = structInfo;
             ctx.IsAmendmentProcess = J(ctx, serviceCall, "isamendment").Trim().ToLowerInvariant() == "true";
             if (readNextLevelTask)
@@ -301,7 +301,7 @@ namespace AxPeg.Services.Peg.Actions
             }
 
             ctx.Trace = "true";
-            ctx.Struct = await _forms.LoadStructAsync(fields.TransId);
+            ctx.Struct = await _forms.LoadStructAsync(ctx, fields.TransId);
             JsonObject? data = ReadUserData(ctx, ServiceCall);
             if (data != null)
             {
@@ -556,7 +556,7 @@ namespace AxPeg.Services.Peg.Actions
 
                 string comments = J(ctx, ServiceCall, "comments").Trim();
                 ctx.AxSend = true;
-                ctx.Struct = await _forms.LoadStructAsync(transId);
+                ctx.Struct = await _forms.LoadStructAsync(ctx, transId);
                 JsonObject? data = ReadUserData(ctx, ServiceCall);
                 if (data != null)
                 {
@@ -639,7 +639,7 @@ namespace AxPeg.Services.Peg.Actions
             ctx.GlobTaskId = taskId;
             ctx.TransType = transId;
             ctx.AxRecordId = await GetRecIDUsingTaskIdAsync(taskId);
-            ctx.Struct ??= await _forms.LoadStructAsync(transId);
+            ctx.Struct ??= await _forms.LoadStructAsync(ctx, transId);
             await WithDrawProcessAsync(ctx, transId, keyValue, status);
             await AddRecToAxProcessAsync(ctx, processName, taskName, taskType, taskId, transId, keyValue, status);
             return "{\"status\":\"success\",\"msg\":\"AxWithdraw completed successfully.\"}";

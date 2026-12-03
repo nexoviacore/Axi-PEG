@@ -33,10 +33,10 @@ namespace AxPeg.Services.PegRest
             ctx.ServiceName = SavingDataServiceName;
             try
             {
-                string access = await _forms.CheckForAccessAsync(transId);
+                string access = await _forms.CheckForAccessAsync(ctx, transId);
                 ctx.AccessString = access == string.Empty ? "d" : access;
 
-                IPegFormSession form = await _forms.CreateSessionAsync(transId);
+                IPegFormSession form = await _forms.CreateSessionAsync(ctx, transId);
                 ctx.HostFormSession = form;
                 ctx.Form = form;
 

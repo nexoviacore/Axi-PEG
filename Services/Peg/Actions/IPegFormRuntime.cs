@@ -12,14 +12,17 @@ namespace AxPeg.Services.Peg.Actions
     /// </summary>
     public interface IPegFormRuntime
     {
+        // Each call takes the action context: the Axpert session the Pascal runtime held
+        // (application, user, the request's globalvars) travels with the request (ADR 0004).
+
         /// <summary>TstructDef.Create(AxProvider, transid, '', '').</summary>
-        Task<PegStructInfo> LoadStructAsync(string transId);
+        Task<PegStructInfo> LoadStructAsync(PegActionsContext ctx, string transId);
 
         /// <summary>ASBDataObj.CreateAndSetDbCall(transid, '') + CreateMapObjects.</summary>
-        Task<IPegFormSession> CreateSessionAsync(string transId);
+        Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId);
 
         /// <summary>ASBDataObj.CheckForAccess(transid): the user's access to the form ('' when unchecked, 'e' or 'd' may save).</summary>
-        Task<string> CheckForAccessAsync(string transId);
+        Task<string> CheckForAccessAsync(PegActionsContext ctx, string transId);
     }
 
     /// <summary>One TDbCall: a loaded transaction with its parser and store data.</summary>
@@ -78,9 +81,9 @@ namespace AxPeg.Services.Peg.Actions
     {
         private const string Message = "The Axpert form runtime (uStoredata 2.pas: TASBDataObj/TDbCall/TStructDef) has not been migrated.";
 
-        public Task<PegStructInfo> LoadStructAsync(string transId) => throw new NotSupportedException(Message);
+        public Task<PegStructInfo> LoadStructAsync(PegActionsContext ctx, string transId) => throw new NotSupportedException(Message);
 
-        public Task<IPegFormSession> CreateSessionAsync(string transId) => throw new NotSupportedException(Message);
-        public Task<string> CheckForAccessAsync(string transId) => throw new NotSupportedException(Message);
+        public Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId) => throw new NotSupportedException(Message);
+        public Task<string> CheckForAccessAsync(PegActionsContext ctx, string transId) => throw new NotSupportedException(Message);
     }
 }

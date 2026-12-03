@@ -22,7 +22,7 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Reconstructed SQL:** `TAxProvider.CheckAxProcessDef` is not in the provided sources. `AxProviderCheckAxProcessDefAsync` selects the active make-type rows of `axprocessdef` / `axprocessdefv2` and must be checked against the legacy provider.
 - **Id generation:** `Gen_id` is not in the provided sources. `AxRuntime` uses the `AxPeg:GenIdSql` setting when it is configured, otherwise a time-based 15-digit id.
 - **RabbitMQ:** `uPublishToRMQ.pas` (`TPublishToRMQ`) is missing, so `PendingPegNotificationPublisher` only logs. Notifications are collected in `PegContext.PendingNotifications`.
-- **TAxPEGActions calls:** `DoAutoForwardForSameUser`, `CallPEGApproveUsingTaskId` and `DoAutoApprovalForOrphanTasks` go to `PegTaskActions`, which runs them on `AxPegActionsEngine`. Until the form runtime is migrated, the nested AxApprove fails at `PendingPegFormRuntime` before any write, and the failure is logged.
+- **TAxPEGActions calls:** `DoAutoForwardForSameUser`, `CallPEGApproveUsingTaskId` and `DoAutoApprovalForOrphanTasks` go to `PegTaskActions`, which runs them on `AxPegActionsEngine`. The nested AxApprove now runs on the ARM-backed form runtime (see "Form runtime on ARM").
 - **Field sort for load reconstructed:** `sortfldsload` and `sortfldsDefault` are in uStructDef. `StructDef.SortFldsLoad` groups fields by the first frame of their table (fields with no table follow their frame's group), and `SortFldsDefault` restores the definition order. LoadTrans calls RowCount before the order is restored, so HasDataRows depends on this order when a definition interleaves tables across frames.
 - **TField conversions approximated:** the cursor (DQLoad) is a `DataTable`. AsString, AsFloat, AsInteger, AsBoolean and AsDateTime follow the Delphi field rules (null is '', 0, false, or 30/12/1899). DateTimeToStr and FormatDateTime use the session short date format with 24-hour time.
 - **PEG hooks pending:** the load calls AxPEG.FetchAmendForLoadData and AxPEG.IsPegTaskInitiated through `FetchAmendForLoadDataHook` and `IsPegTaskInitiatedHook`. They are wired in group 6; until then the load logs "AxPEG is not assigned" and goes on, as the Pascal did when AxPEG was nil.
@@ -71,7 +71,7 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 
 `Services/Peg/Actions/AxPegActionsEngine*.cs` ports every routine of TAxPEGActions. `PegActionsContext` holds the instance fields (ADR 0004). The engine runs on the caller's connection and transaction, like `AxPegEngine`.
 
-- **Form runtime missing:** TASBDataObj, TDbCall, TStoreData, TProfitEval and TStructDef come from the uStoredata 2.pas migration. They sit behind `IPegFormRuntime` / `IPegFormSession`. `PendingPegFormRuntime` raises, so an action never records a status without saving the userdata it was given. CallValidateAndSave, SaveTrans, LoadTrans, CopyTransAndSave, EndTrans and SendMail belong to that implementation.
+- **Form runtime:** TASBDataObj, TDbCall, TStoreData, TProfitEval and TStructDef sit behind `IPegFormRuntime` / `IPegFormSession`, now implemented by `ArmFormRuntime` (see "Form runtime on ARM"). CallValidateAndSave, SaveTrans, LoadTrans, CopyTransAndSave, EndTrans and SendMail belong to that implementation.
 - **uAxAmend missing:** AcceptAmend and DiscardAmend go through `IPegAmendRuntime`. `PendingPegAmendRuntime` raises.
 - **uPublishToRMQ and uXSMTP missing:** `IPegActionsMessaging`. `PendingPegActionsMessaging` logs and skips publishing; mail returns ''.
 - **Reconstructed helper:** Axpert `GetJsonValue` is not in the sources. `PegLegacy.GetJsonValue` returns `json[section][key]` as text and '' when either is missing.
@@ -199,7 +199,7 @@ Open items:
 - **Session check not in the sources:** every REST call validates the user through `TASBCommonObj.ValidateSessionForMob` (uASBCommonObj). It is `IAsbSession`; the registered `PendingAsbSession` refuses, so each call answers `{"error":{"status":"Failed","msg":"The Axpert session check ... has not been migrated."}}` until an implementation is supplied. TASBCommonObj's API logging (serviceresult, restApiError, restApiResponse) is not ported for the same reason.
 - **STOMP client:** StompClient.pas is not in the sources. `StompPublisher` is a minimal STOMP 1.0 client (CONNECT, SEND, DISCONNECT) used by PushMessageToRMQ. Only PushNotification calls PushMessageToRMQ, and no action calls PushNotification.
 - **Redis config:** ReadRMQServerConfig reads `axpegrmqconfig` through `IRedisCacheService`. The Pascal's check that the session has a Redis host and password is the Redis service's configuration here.
-- **Form runtime for SaveForm:** the REST SaveForm needs `IPegFormRuntime.CheckForAccessAsync` (ASBDataObj.CheckForAccess) and `IPegFormSession.ValidateAndSaveInOwnTransactionAsync` (the REST CallValidateAndSave: own transaction, no InTransaction check, no rollback, bCallFromAcceptAmend on the final approval of an amendment). `IPegAmendRuntime.AcceptAmendAsync(..., copyStructFlags: true)` copies isPegAttached and IsAmendmentEnabled to the store data first. The registered Pending runtimes throw until the form runtime is migrated.
+- **Form runtime for SaveForm:** the REST SaveForm needs `IPegFormRuntime.CheckForAccessAsync` (ASBDataObj.CheckForAccess) and `IPegFormSession.ValidateAndSaveInOwnTransactionAsync` (the REST CallValidateAndSave: own transaction, no InTransaction check, no rollback, bCallFromAcceptAmend on the final approval of an amendment). `IPegAmendRuntime.AcceptAmendAsync(..., copyStructFlags: true)` copies isPegAttached and IsAmendmentEnabled to the store data first. The form runtime is `ArmFormRuntime`; CheckForAccess is reported as unchecked until uASBDataObj is supplied, and the amendment runtime still throws.
 - **CloseProject timing:** the database time (`gf.dbtimetaken`) is not measured and is reported as 0. The REST calls discard this result.
 
 Kept as in the Pascal (behavior, not a fix):
@@ -217,3 +217,24 @@ Kept as in the Pascal (behavior, not a fix):
 - AxForward queues its task notifications (AddPublishRMQObjToList is true) but never publishes them.
 - AxReturn finds the next task by the record key set by SaveForm, so without userdata the key value is ''.
 - AxRecall: the TAxPEGActions copy swallowed its errors and returned nil, which TASBPegObj then dereferenced (an access-violation error answer). The port answers the actual error.
+
+## Form runtime on ARM (TStructDef, TEval, TDbCall) - built, not run
+
+`Services/FormRuntime/` implements `IPegFormRuntime` / `IPegFormSession` on the ARM microservice libraries (`D:\dotnet\Arm\ARM-11.4`, referenced read-only through `ArmRoot` in `AxPeg.csproj`; nothing in ARM is changed). It replaces `PendingPegFormRuntime`.
+
+| Pascal piece | Implemented by |
+| --- | --- |
+| TStructDef | ARM `AxStructDef.StructDef.CreateAsync`, copied into AxPeg's `StructDef` / `PegStructInfo` by `ArmStructDefMapper` |
+| TEval / TProfitEval (Evaluate, RegisterVar, GetVarValue) | ARM `AxParserApp.AxParser` |
+| Field validation and expressions (CallValidateAndSave) | ARM `AxValidate.Validate` (SubmitValueOnLoad, SubmitValue, ValidateData) |
+| TDbCall LoadData / save | the ported `StoreData` (LoadTransAsync, StoreTransAsync) on AxPeg's connection |
+| ARM session (Utils) | `ArmAxpertRuntime`: application, user, globalvars and uservars from the request; database = the IAxExtend connection AxPeg opened |
+
+Open items before parity:
+- **Not the Pascal source.** ARM's StructDef, AxParser and Validate are Axpert's own .NET ports; their behavior is not compared with TStructDef / TEval / TDbCall yet. Parity runs decide.
+- **CheckForAccess (uASBDataObj) not migrated:** `ArmFormRuntime.CheckForAccessAsync` reports '' (unchecked), which the callers treat as full access, and logs a warning. ARM's own permission model (ARM session roles and dimensions) is not the Axpert one.
+- **Value formats:** loaded values go from `StoreData` to ARM as stored; client date formats are not converted. To verify with real forms.
+- **Save result JSON:** `ASBDataObj.GetJSON` is not in the sources; the session answers `{"result":[{"message":"Saved","recordid":"..."}]}` and `{"error":{"msg":"...","save":"failure"}}`. The actions only log this result.
+- **Intentional parity deviation (ADR 0007):** the REST CallValidateAndSave rolls back a failed save instead of leaving partial writes.
+- **PEG on save:** `StoreData.AxPeg` is not assigned, so a save from an action logs "AxPEG is not assigned" instead of initiating PEG (initiation is suppressed for actions anyway, except the final approval of an amendment, which still needs uAxAmend).
+- **ARMCommon from source:** AxPeg now builds ARMCommon and AxExtend from the ARM checkout instead of the prebuilt `AxExtend/*.dll`, so all ARM libraries share one copy.

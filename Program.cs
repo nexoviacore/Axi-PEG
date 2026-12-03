@@ -26,7 +26,9 @@ builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegActionsService, AxPeg
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IFormPersistenceService, AxPeg.Services.FormPersistenceService>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.ISBPegRestService, AxPeg.Services.SBPegRestService>();
 builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>();
-builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.Peg.Actions.PendingPegFormRuntime>();
+// Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported StoreData.
+builder.Services.AddScoped<AxPeg.Services.FormRuntime.ArmAxpertRuntime>();
+builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.FormRuntime.ArmFormRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegActionsMessaging, AxPeg.Services.Peg.Actions.PendingPegActionsMessaging>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegAmendRuntime, AxPeg.Services.Peg.Actions.PendingPegAmendRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.AxPegActionsEngine>();

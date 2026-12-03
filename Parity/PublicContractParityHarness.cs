@@ -11,14 +11,16 @@ public static class PublicContractParityHarness
 {
     public const string CanInitiatePath = "/api/v1/SBPegRest/CanInitiate";
 
+    // HttpClientJsonExtensions is named explicitly: ARMCommon brings System.Net.Http.Formatting,
+    // whose PostAsJsonAsync would otherwise make the call ambiguous.
     public static async Task<PublicContractParityResult> CompareCanInitiateAsync(
         HttpClient legacyClient,
         HttpClient axPegClient,
         InitiateRequest fixture,
         CancellationToken cancellationToken = default)
     {
-        using var legacyResponse = await legacyClient.PostAsJsonAsync(CanInitiatePath, fixture, cancellationToken);
-        using var axPegResponse = await axPegClient.PostAsJsonAsync(CanInitiatePath, fixture, cancellationToken);
+        using var legacyResponse = await HttpClientJsonExtensions.PostAsJsonAsync(legacyClient, CanInitiatePath, fixture, cancellationToken: cancellationToken);
+        using var axPegResponse = await HttpClientJsonExtensions.PostAsJsonAsync(axPegClient, CanInitiatePath, fixture, cancellationToken: cancellationToken);
 
         var legacyPayload = await legacyResponse.Content.ReadAsStringAsync(cancellationToken);
         var axPegPayload = await axPegResponse.Content.ReadAsStringAsync(cancellationToken);

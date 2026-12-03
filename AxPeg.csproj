@@ -14,13 +14,22 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
+  <!--
+    The Axpert form runtime (TStructDef, the TEval parser, validation) comes from the ARM
+    microservice sources, referenced read-only: AxPeg never edits them. ArmRoot points at the
+    ARM checkout; override it with -p:ArmRoot=... when the checkout lives elsewhere.
+    ARMCommon and AxExtend come from the same checkout so every ARM library shares one copy.
+  -->
+  <PropertyGroup>
+    <ArmRoot Condition="'$(ArmRoot)' == ''">$(MSBuildThisFileDirectory)..\..\Arm\ARM-11.4\</ArmRoot>
+  </PropertyGroup>
+
   <ItemGroup>
-    <Reference Include="ARMCommon">
-      <HintPath>..\AxExtend\ARMCommon.dll</HintPath>
-    </Reference>
-    <Reference Include="AxExtend">
-      <HintPath>..\AxExtend\AxExtend.dll</HintPath>
-    </Reference>
+    <ProjectReference Include="$(ArmRoot)ARMCommon\ARMCommon.csproj" />
+    <ProjectReference Include="$(ArmRoot)AxExtend\AxExtend.csproj" />
+    <ProjectReference Include="$(ArmRoot)AxStructDef\AxStructDef.csproj" />
+    <ProjectReference Include="$(ArmRoot)AxParserApp\AxParser.csproj" />
+    <ProjectReference Include="$(ArmRoot)AxValidate\AxValidate.csproj" />
   </ItemGroup>
 
   <ItemGroup>
