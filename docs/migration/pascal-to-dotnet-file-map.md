@@ -130,7 +130,7 @@ Used by more than one port.
 | `Services/Peg/PegSqlBase.cs` | Base class: DB type (`oracle` / `postgre` / `ms sql` / `mysql`), `Gen_id`, SQL execution over the caller's connection | StoreData, AxPegEngine, AxPegActionsEngine, AsbPegRestEngine |
 | `Services/Peg/PegLegacy.cs` | Delphi / Axpert function equivalents (`QuotedStr`, `sqllower`, string and date conversions, `GetJsonValue`, ...) | All four ports |
 | `Services/Peg/PegJson.cs` | `PegJsonObject` JSON text builder | AxPegEngine, StoreData.Peg |
-| `Lib/AxRuntime.cs`, `Lib/Interfaces/IAxRuntime.cs` | Axpert runtime helpers with no Pascal source here: `dbm.Gen_id` (new numeric id) and `gf.GetDateTimeStampString` | All four ports |
+| `Lib/AxRuntime.cs`, `Lib/Interfaces/IAxRuntime.cs` | Axpert runtime helpers with no Pascal source here: `dbm.Gen_id` (new numeric id, from `FN_AXDBPUT_GETRECID`) and `gf.GetDateTimeStampString` | All four ports |
 | `Repositories/StoreDataRepository.cs`, `Repositories/Interfaces/IStoreDataRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
 | `Program.cs` | DI registration of the engines and the Pending stubs | — |
 
