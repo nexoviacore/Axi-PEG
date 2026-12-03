@@ -114,7 +114,8 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 
 | .NET file | Role |
 | --- | --- |
-| `Services/PegRest/PegRestCollaborators.cs` | `PegRestContext` (request-local state), `IAsbSession` + `PendingAsbSession` (uASBCommonObj `ValidateSessionForMob`), `IStompPublisher` + `StompPublisher` |
+| `Services/PegRest/PegRestCollaborators.cs` | `PegRestContext` (request-local state), `IAsbSession` (uASBCommonObj `ValidateSessionForMob`), `IStompPublisher` + `StompPublisher` |
+| `Services/PegRest/AsbCommonObj.cs` | `AsbCommonObj`: uASBCommonObj `ValidateSessionForMob`, rebuilt on Axpert's `axloggedUser` Redis hash (the Pascal is not in the sources) |
 | Reused from uAxPEGActions | `AxPegActionsEngine`, `PegActionsContext` (with `AsbRestCopy = true`), `PegRowCursor`, the form / amend / messaging seams |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
 
@@ -157,7 +158,6 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 
 | Stub | File | Missing Pascal unit |
 | --- | --- | --- |
-| `PendingAsbSession` | `Services/PegRest/PegRestCollaborators.cs` | uASBCommonObj (`ValidateSessionForMob`) |
 | `PendingPegActionsMessaging` | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |
 | `PendingPegNotificationPublisher` | `Services/Peg/PegCollaborators.cs` | uPublishToRMQ |
 

@@ -45,7 +45,7 @@ namespace AxPeg.Services.PegRest
 
     /// <summary>
     /// TASBCommonObj (uASBCommonObj, not in the sources): the Axpert web-service session. Only
-    /// the session check the PEG REST calls make is exposed.
+    /// the session check the PEG REST calls make is exposed; <see cref="AsbCommonObj"/> implements it.
     /// </summary>
     public interface IAsbSession
     {
@@ -55,13 +55,6 @@ namespace AxPeg.Services.PegRest
         /// otherwise '{"error":"&lt;message&gt;"}'.
         /// </summary>
         Task<string> ValidateSessionForMobAsync(PegRestContext context, bool licCheck);
-    }
-
-    /// <summary>Refuses every session: the session check of uASBCommonObj has not been migrated.</summary>
-    public sealed class PendingAsbSession : IAsbSession
-    {
-        public Task<string> ValidateSessionForMobAsync(PegRestContext context, bool licCheck) =>
-            throw new NotSupportedException("The Axpert session check (uASBCommonObj: TASBCommonObj.ValidateSessionForMob) has not been migrated.");
     }
 
     /// <summary>

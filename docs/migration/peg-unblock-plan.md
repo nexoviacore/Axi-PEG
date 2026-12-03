@@ -6,7 +6,7 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 | # | Blocker | What it stops | Needs | Size |
 | --- | --- | --- | --- | --- |
-| B1 | Session check (`IAsbSession`) | Every REST call | `uASBCommonObj.pas`, or a decision to use `AxExtend.ValidateSession` | S |
+| B1 | Session check (`IAsbSession`) | Every REST call | ✅ Built as `AsbCommonObj` on Axpert's logged-in users in Redis (checked against a live login) | Done* |
 | B2 | Form definition (`TStructDef`) | Every action that loads or saves a form | ✅ Built on ARM `AxStructDef` (not run yet) | Done* |
 | B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | ✅ Built on ARM `AxParser` (not run yet) | Done* |
 | B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `StoreData` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
@@ -17,18 +17,13 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 ---
 
-## B1. Session check — blocks every REST call
+## B1. Session check — done (rebuilt, not ported)
 
-**Today:** each REST action calls `IAsbSession.ValidateSessionForMobAsync` first. `PendingAsbSession` (`Services/PegRest/PegRestCollaborators.cs`) refuses, so every call answers `{"error":{"status":"Failed","msg":"The Axpert session check ... has not been migrated."}}`.
+**Today:** `AsbCommonObj` (`Services/PegRest/AsbCommonObj.cs`) implements `IAsbSession.ValidateSessionForMobAsync`. At login Axpert writes the Redis hash `<schema>-axloggedUser` (schema = ARM's `DBUser`, e.g. `devpgbase114~axpertdb`), one field per user, holding `<user>♦<Axpert session id>♣<flags>`; logout removes the field. The request is valid when its `s` equals the session id held for its `username`. The value is a .NET BinaryFormatter string record; the id is read from the raw text, so the unsafe BinaryFormatter is not enabled.
 
-**What the Pascal does:** `TASBCommonObj.ValidateSessionForMob` checks the user, password and seed from the request (and the licence when `licCheck` is set) and returns `''` or `{"error":"..."}`.
+**Checked:** against a live `devpgbase114` login — the right `s` passes (GetMetaData and the actions reach their own validation); a wrong `s`, a missing `s` and another user's name are refused with `{"error":{"status":"Failed","msg":"Session authentication failed. Please login again."}}`.
 
-**Fix options:**
-1. **Port `uASBCommonObj.pas`** (preferred). Add it to `PegModulesPascal/`; port `ValidateSessionForMob` into an `AsbSession` class and register it instead of `PendingAsbSession`.
-2. **Use `AxExtend.ValidateSession(sessionId)`.** `AxExtend.dll` (and `ARMCommon.dll`) already have `ValidateSession` / `GetSessionData`. They check an ARM session id, not user + password + seed, so this changes the request contract; it needs a decision and must be recorded as an intentional parity deviation.
-3. **Development-only bypass** (to start testing now). An `IAsbSession` that accepts the request user, registered only when `ASPNETCORE_ENVIRONMENT=Development`. Never for production.
-
-**Done when:** `GetMetaData` and the read-only parts of the actions answer real data in Postman.
+**Still open (needs `uASBCommonObj.pas`):** the licence check (`licCheck`), user + password + seed logins without `s`, and the legacy error text. Recorded as intentional parity deviations in [conversion-matrix.md](conversion-matrix.md).
 
 ---
 
@@ -130,7 +125,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## Suggested order
 
-1. **B1** with the Development-only bypass, so testing can start now; replace it with the real port when `uASBCommonObj.pas` arrives.
+1. **B1** done with the Redis session check; compare it with `ValidateSessionForMob` when `uASBCommonObj.pas` arrives.
 2. **B7** decision (Option A recommended to start).
 3. **B2 → B3 → B4**: the form runtime. This is the main work and unblocks every action.
 4. **B5** amendments.
@@ -141,7 +136,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 Add these to `PegModulesPascal/`:
 
-- `uASBCommonObj.pas` (B1)
+- `uASBCommonObj.pas` (B1: to confirm the licence check, password/seed logins and the error text)
 - `uStructDef.pas` (B2)
 - The TEval / TProfitEval parser unit (B3)
 - `uASBDataObj.pas`, `uDbCall.pas` (B4)

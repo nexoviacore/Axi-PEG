@@ -33,7 +33,11 @@ builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Pe
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher, AxPeg.Services.Peg.PendingPegNotificationPublisher>();
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
-builder.Services.AddScoped<AxPeg.Services.PegRest.IAsbSession, AxPeg.Services.PegRest.PendingAsbSession>();
+// ARM's AppSettings.ini reader (app connections, schema names), shared by the session check.
+builder.Services.AddSingleton<ARMCommon.Interface.IAppSettingsService, ARMCommon.Services.AppSettingsService>();
+builder.Services.AddSingleton<ARMCommon.Interface.IAppSettingsHelper, ARMCommon.Helpers.AppSettingsHelper>();
+// Session check (uASBCommonObj: ValidateSessionForMob) against Axpert's logged-in users in Redis.
+builder.Services.AddScoped<AxPeg.Services.PegRest.IAsbSession, AxPeg.Services.PegRest.AsbCommonObj>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.IStompPublisher, AxPeg.Services.PegRest.StompPublisher>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.AsbPegRestEngine>();
 builder.Services.AddHttpContextAccessor();
