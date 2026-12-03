@@ -66,6 +66,7 @@ namespace AxPeg.Services.FormRuntime
                 {
                     FrameNo = frame.FrameNo,
                     TableName = frame.TableName,
+                    Caption = frame.Caption ?? string.Empty,
                     StartIndex = frame.StartIndex,
                     FieldCount = frame.FieldCount,
                     HasDataRows = frame.HasDataRows,

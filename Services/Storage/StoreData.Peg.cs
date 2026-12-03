@@ -35,6 +35,12 @@ namespace AxPeg.Services.Storage
         /// <summary>Parser.GetVarValue(name): reads a variable of the form's parser.</summary>
         public Func<string, string>? ParserGetVarValue { get; set; }
 
+        /// <summary>Parser.Varlist + Parser.VarTypeStr: the form parser's variables and their type characters.</summary>
+        public Func<IReadOnlyList<KeyValuePair<string, string>>>? ParserVarList { get; set; }
+
+        /// <summary>delrowsnode: the client's &lt;delrows&gt; node of the save, handed to AxPEG.SaveAmend.</summary>
+        public System.Xml.Linq.XElement? DelRowsNode { get; set; }
+
         /// <summary>Object_ASBDataObj: the form runtime of the save, handed to the PEG actions.</summary>
         public IPegFormSession? ObjectAsbDataObj { get; set; }
 
@@ -98,7 +104,9 @@ namespace AxPeg.Services.Storage
                         EvaluateExpression = SDEvaluateExpr,
                         RegisterVariable = SDRegVarToParser,
                         GetParserVarValue = ParserGetVarValue,
+                        GetParserVarList = ParserVarList,
                         HostFormSession = ObjectAsbDataObj,
+                        SessionId = Settings.SessionId,
                         ShortDateFormat = Settings.ShortDateFormat,
                         DbType = await DbTypeAsync(),
                     };
@@ -235,9 +243,9 @@ namespace AxPeg.Services.Storage
         }
 
         /// <summary>
-        /// SaveAmend: stores the edit as an amendment and starts its approval. The Pascal handed
-        /// AxPEG this store data, its parser and the deleted-rows node; the engine's amendment
-        /// store (uAxAmend) is not migrated yet.
+        /// SaveAmend: stores the edit as an amendment and starts its approval. As the Pascal set
+        /// AxPEG.StoreDataObject, ParserObject and delrowsnode, the context gets this store data,
+        /// its parser access and the deleted-rows node before the call.
         /// </summary>
         public async Task SaveAmendAsync()
         {
@@ -248,7 +256,11 @@ namespace AxPeg.Services.Storage
                 return;
             }
 
-            await AxPeg!.SaveAmendAsync(_pegContext!);
+            _pegContext!.StoreDataObject = this;
+            _pegContext.GetParserVarValue = ParserGetVarValue;
+            _pegContext.GetParserVarList = ParserVarList;
+            _pegContext.DelRowsNode = DelRowsNode;
+            await AxPeg!.SaveAmendAsync(_pegContext);
         }
 
         /// <summary>FetchAmendForLoadData: sets the read-only flag and PEG status of a transaction with an amendment.</summary>

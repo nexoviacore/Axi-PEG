@@ -59,6 +59,24 @@ namespace AxPeg.Services.Peg
         /// <summary>Parser.GetVarValue(name).</summary>
         public Func<string, string>? GetParserVarValue { get; set; }
 
+        /// <summary>
+        /// Parser.Varlist with Parser.VarTypeStr: every parser variable with its type character,
+        /// in registration order. TAxAmend.StoreParserList saves them with the amendment.
+        /// </summary>
+        public Func<IReadOnlyList<KeyValuePair<string, string>>>? GetParserVarList { get; set; }
+
+        /// <summary>
+        /// StoreDataObject: the store data of the save, handed to TAxAmend.SaveAmend (its field
+        /// list and record id list are what the amendment stores). Null means not assigned.
+        /// </summary>
+        public Storage.StoreData? StoreDataObject { get; set; }
+
+        /// <summary>delrowsnode: the client's &lt;delrows&gt; node of the save (rows the user deleted).</summary>
+        public System.Xml.Linq.XElement? DelRowsNode { get; set; }
+
+        /// <summary>gf.sessionid: the Axpert session of the user, written to AxAmend.usersession.</summary>
+        public string SessionId { get; set; } = string.Empty;
+
         /// <summary>Axpert gf.ShortDateFormat.ShortDateFormat, in Delphi syntax.</summary>
         public string ShortDateFormat { get; set; } = "dd/mm/yyyy";
 

@@ -136,6 +136,9 @@ namespace AxPeg.Services.Storage
         public string StartPath { get; set; } = string.Empty;
         public string AppName { get; set; } = string.Empty;
 
+        /// <summary>gf.sessionid: the Axpert session id of the user ('' when the host has none).</summary>
+        public string SessionId { get; set; } = string.Empty;
+
         /// <summary>Connection.ConnectionName: the Axpert application (axpapp) of the session.</summary>
         public string ConnectionName { get; set; } = string.Empty;
 

@@ -11,6 +11,7 @@ This matrix tracks the executable Pascal capabilities covered by the AxPeg behav
 | V1 workflow evaluation and task creation | `AxPegEngine` (`CheckAxProcessDefAsync` V1 path, `PegInitAsync`, `GetNextTaskAsync`) | Ported, unreachable: `bIsPEGV2` is always true in the Pascal; classification needs business-owner approval (ADR 0012) | Engine smoke tests only. Ticket #5 |
 | PEG V2, grouped indexes, subtasks, and parameters | `AxPegEngine` (`CheckAxProcessDef_PEGV2Async`, `EVALProcessSetAsync`, `GetNextTask_PEGV2Async`, `PegInit_PEGV2Async`, task/status/process/params writers) | Ported, not yet wired into the save path | Engine smoke tests only; harness run pending. Ticket #6 |
 | Task actions (`uAxPEGActions 1.pas`) | `AxPegActionsEngine` (AxApprove, AxReject, AxForward, AxCheck, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, bulk/auto approval, auto forward, transfer, escalation, SaveForm) | Ported; blocked on the form runtime, uAxAmend, uPublishToRMQ and uXSMTP seams; no endpoint calls the actions yet | Actions smoke tests only. Tickets #7-13 |
+| Amendments (`uAxAmend.pas`) | `AxAmend` (SaveAmend, AcceptAmend, DiscardAmend) | Ported, not run yet | None yet: build only; see "uAxAmend.pas - open items" |
 | Mail, RMQ and XML integrations | Pending | Pending | Tickets #7-13 |
 
 The complete method-level inventory will be expanded from the canonical Pascal modules as each migration slice is characterized. `uAxPEGActions 1.pas` remains the canonical action-module source until the UTF-8 duplicate is confirmed equivalent.
@@ -42,7 +43,7 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **PEG engine:** TAxPEG is the injected `StoreData.AxPeg` (`IAxPegEngine`) plus a `PegContext` that InitPEG creates once per store data, as the Pascal kept one AxPEG object. Null `AxPeg` behaves like an unassigned AxPEG: each call is logged and skipped. The caller sets `AxPeg`, `SDRegVarToParser`, `ParserGetVarValue`, `ObjectAsbDataObj` and `Settings.ConnectionName`. gf.bAxPegReadOnlyTrans and gf.sAxPegStatus are `AxPegReadOnlyTrans` and `AxPegStatus`, copied to and from the context around IsPegTaskInitiated and FetchAmendForLoadData.
-- **SaveAmend not usable yet:** the engine's amendment store (uAxAmend, `TAxAmend`) is not migrated, so saving an existing record of an amendment-enabled form raises NotSupportedException. The Pascal also handed AxPEG the store data, parser object and deleted-rows node; those are not passed until uAxAmend is ported.
+- **SaveAmend:** the engine's amendment store is `AxAmend` (uAxAmend). As the Pascal set AxPEG.StoreDataObject, ParserObject and delrowsnode, `StoreData.SaveAmendAsync` puts the store data, `ParserVarList` / `ParserGetVarValue` and `DelRowsNode` on the `PegContext` before the call. The caller sets `ParserVarList`, `DelRowsNode` and `Settings.SessionId` (gf.sessionid) along with the other host inputs.
 - **Form XML:** PushSaveDataToQueue reads the a31 save-mode node from `StructDef.Xml` (structdef.XML).
 - **Not wired yet:** no save path calls `IAxPegEngine` yet (`StoreData.AxPeg` is not assigned). The remaining `AxPegService` methods are still the simplified versions.
 
@@ -58,7 +59,7 @@ Intentional parity deviations (ADR 0007):
 Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEngine.Status.cs` holds IsPegTaskInitiated, GetProcessStatusNew, GetTaskPendingWithUsers, CreatePEGorAmendDataJSON, AddPEGConfigs and HasPegActiveTasks. `AxPegEngine.Amendment.cs` holds GetNextProcessAmendmentTask, SaveAmend, GetProcessStatusForAmend, GetAmendmentConfirmation, FetchAmendForLoadData and ConvertDataStringToJson.
 
 - **Axpert session state:** `gf.bAxPegReadOnlyTrans` and `gf.sAxPegStatus` are now `PegContext.AxPegReadOnlyTrans` and `PegContext.AxPegStatus`. The host passes them in and reads them back. `IsPegEdit` is a host input.
-- **uAxAmend missing:** `uAxAmend.pas` (`TAxAmend`) is not in the provided sources. `PendingPegAmendmentStore` raises, so SaveAmend fails rather than start an amendment process without its AxAmend record.
+- **uAxAmend:** ported as `AxAmend`, registered as `IPegAmendmentStore` (see "uAxAmend.pas - open items").
 - **JSON escaping:** `PegJsonObject` reproduces TJSONObject ordering and duplicate keys. How the legacy RTL escapes `/` and non-ASCII characters needs parity verification.
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
 - **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
@@ -72,7 +73,7 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 `Services/Peg/Actions/AxPegActionsEngine*.cs` ports every routine of TAxPEGActions. `PegActionsContext` holds the instance fields (ADR 0004). The engine runs on the caller's connection and transaction, like `AxPegEngine`.
 
 - **Form runtime:** TASBDataObj, TDbCall, TStoreData, TProfitEval and TStructDef sit behind `IPegFormRuntime` / `IPegFormSession`, now implemented by `ArmFormRuntime` (see "Form runtime on ARM"). CallValidateAndSave, SaveTrans, LoadTrans, CopyTransAndSave, EndTrans and SendMail belong to that implementation.
-- **uAxAmend missing:** AcceptAmend and DiscardAmend go through `IPegAmendRuntime`. `PendingPegAmendRuntime` raises.
+- **uAxAmend:** AcceptAmend and DiscardAmend go through `IPegAmendRuntime`, implemented by `AxAmend`. The form session must implement `IAxAmendFormSession` (`ArmFormSession` does).
 - **uPublishToRMQ and uXSMTP missing:** `IPegActionsMessaging`. `PendingPegActionsMessaging` logs and skips publishing; mail returns ''.
 - **Reconstructed helper:** Axpert `GetJsonValue` is not in the sources. `PegLegacy.GetJsonValue` returns `json[section][key]` as text and '' when either is missing.
 - **AxForward and AxReturn never worked:** both set `dbm := nil` before their first query, so every legacy call raised an access violation. AxForward swallowed the error and returned nil. AxReturn raised from its except handler. The port runs both routines as written, so their behavior has no legacy evidence. **Needs business-owner confirmation** before AxForward or AxReturn is exposed.
@@ -238,3 +239,19 @@ Open items before parity:
 - **Intentional parity deviation (ADR 0007):** the REST CallValidateAndSave rolls back a failed save instead of leaving partial writes.
 - **PEG on save:** `StoreData.AxPeg` is not assigned, so a save from an action logs "AxPEG is not assigned" instead of initiating PEG (initiation is suppressed for actions anyway, except the final approval of an amendment, which still needs uAxAmend).
 - **ARMCommon from source:** AxPeg now builds ARMCommon and AxExtend from the ARM checkout instead of the prebuilt `AxExtend/*.dll`, so all ARM libraries share one copy.
+
+## uAxAmend.pas (TAxAmend) - open items
+
+`Services/Peg/AxAmend*.cs` ports TAxAmend: `AxAmend.cs` (SaveAmend, AcceptAmend, DiscardAmend), `AxAmend.Save.cs` (StoreFieldList, UpdateRowPositions, ParseDelRowsXML, EscapeCRLF, StoreParserList, StoreOtherLists, WriteStringList, PushDataIntoAxAmend) and `AxAmend.Restore.cs` (ReStoreData, LoadDataFromAxAmend, LoadFieldValueToStringList, ReStoreFieldList, RestoreParserList, RestoreOtherLists, PrepareNewMaxRowsList, DiscardAmendData). One scoped `AxAmend` serves both seams (`IPegAmendmentStore`, `IPegAmendRuntime`); the TAxAmend fields are request-local in `AxAmendContext`. It runs on the caller's connection and transaction. Built, not run yet.
+
+- **Form session access:** AcceptAmend needs the session's store data, parser and NewMaxRows (`IAxAmendFormSession`, implemented by `ArmFormSession`). The restored row deletes and values are applied to both the store data and the ARM definition, because the save copies the ARM values into the store data.
+- **Frame captions:** `StructFrame.Caption` (from ARM `TFrame.Caption`) supplies the dc caption of each stored field.
+- **Deleted rows:** `ArmFormSession.SubmitAsync` keeps the request's `<delrows>` node as `StoreData.DelRowsNode` (the Pascal read it from ASBDataObj.XMLDoc).
+- **AxAmend insert:** the Pascal used AddOrEdit with ' 1=2 ' (always an insert); this inserts directly. AmendedOn is the database's current time (sysdate / getdate() / now()) instead of gf.convertToDBDateTime(getserverdatetime), which is not in the sources. The memo lists are written as memo literals (`StoreData.MemoLiteral`), not a bound parameter.
+- **Session id:** gf.sessionid is `StoreDataSettings.SessionId`; nothing sets it yet, so `usersession` is '' until the host supplies it.
+- **Amender as user:** LoadDataFromAxAmend made AmendedBy the session user (gf.Username) for the rest of the request. Here it becomes the store data's UserName and the parser's UserName variable only; later code of the same request (for example the action's status record) keeps the acting user. Needs parity verification.
+- **Intentional parity deviations (ADR 0007):** stored lists are read back as text (the Pascal decoded the UTF-8 bytes with the ANSI code page, garbling non-ASCII values); a parser entry without a type is registered as 'c' (the Pascal read past the empty string); a field without a definition counts as visible when the changed flag is set (the Pascal dereferenced nil).
+- **Escaped values kept (decided 2026-12-03, keep Pascal parity):** AcceptAmend does not unescape restored values, so values with double quotes, tabs or line breaks are saved with '^^dq', '&#9;' or '<br>', as in the Pascal.
+- **Kept as in the Pascal (needs business review):** values containing '~' (field list) or ',' (parser list) split wrongly on restore; ReStoreFieldList takes the frame and auto-value record from the store data at the same index as the stored line, and submits '' to row 1 for each deleted row's field; DiscardAmend returns before deleting, so DiscardAmendData is unreachable (kept under ADR 0012).
+- **Not wired yet:** `StoreData.AxPeg` is still not assigned by any host, so SaveAmend is only reachable once PEG start on save (B7) is wired.
+

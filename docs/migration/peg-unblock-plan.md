@@ -10,7 +10,7 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 | B2 | Form definition (`TStructDef`) | Every action that loads or saves a form | ✅ Built on ARM `AxStructDef` (not run yet) | Done* |
 | B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | ✅ Built on ARM `AxParser` (not run yet) | Done* |
 | B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `StoreData` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
-| B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | `uAxAmend.pas` | M |
+| B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | ✅ Ported as `AxAmend` (not run yet) | Done* |
 | B6 | RabbitMQ and mail | Notifications (actions still succeed without them) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
 | B7 | PEG start on save | Starting a new process from AxPeg | A decision on who saves the form | Decision |
 | B8 | Parity environment | Proving any of it matches the legacy service | Legacy service URL, a non-production DB copy | Setup |
@@ -91,9 +91,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## B5. Amendments (uAxAmend) — blocks amendment flows only
 
-**Today:** `PendingPegAmendRuntime` and `PendingPegAmendmentStore` throw.
-
-**Fix:** port `uAxAmend.pas` (`TAxAmend`: AcceptAmend, DiscardAmend, the AxAmend record written by SaveAmend) and register it in place of both stubs.
+**Today:** ported as `AxAmend` (`Services/Peg/AxAmend*.cs`) and registered for both `IPegAmendRuntime` and `IPegAmendmentStore`; the Pending stubs remain only for the tests. Open items are in conversion-matrix.md ("uAxAmend.pas - open items"): the host must supply gf.sessionid, and SaveAmend is reachable only once B7 assigns `StoreData.AxPeg`.
 
 **Done when:** a form with amendment enabled can be amended, approved and discarded.
 
@@ -147,5 +145,5 @@ Add these to `PegModulesPascal/`:
 - `uStructDef.pas` (B2)
 - The TEval / TProfitEval parser unit (B3)
 - `uASBDataObj.pas`, `uDbCall.pas` (B4)
-- `uAxAmend.pas` (B5)
+- ~~`uAxAmend.pas` (B5)~~ received and ported
 - `uPublishToRMQ.pas`, `uXSMTP.pas`, TPrintDocs (B6)

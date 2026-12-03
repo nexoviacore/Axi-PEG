@@ -4,9 +4,9 @@ using System.Threading.Tasks;
 namespace AxPeg.Services.Peg.Actions
 {
     /// <summary>
-    /// TAxAmend (uAxAmend, not in PegModulesPascal): accepts or discards the pending amendment of
-    /// the record loaded in a form session. The Pascal built it from Sdef and handed it the
-    /// session's store data and parser.
+    /// TAxAmend (uAxAmend.pas, ported as <see cref="AxPeg.Services.Peg.AxAmend"/>): accepts or
+    /// discards the pending amendment of the record loaded in a form session. The Pascal built it
+    /// from Sdef and handed it the session's store data and parser.
     /// </summary>
     public interface IPegAmendRuntime
     {
@@ -25,8 +25,8 @@ namespace AxPeg.Services.Peg.Actions
     }
 
     /// <summary>
-    /// Refuses until uAxAmend is migrated, so an amendment workflow never reports success
-    /// without applying or discarding the amendment.
+    /// Refuses, so an amendment workflow never reports success without applying or discarding
+    /// the amendment. No longer registered (kept for the tests).
     /// </summary>
     public sealed class PendingPegAmendRuntime : IPegAmendRuntime
     {

@@ -100,7 +100,12 @@ namespace AxPeg.Services.FormRuntime
             };
             await store.SetPrimaryTableNameAsync(ArmStructDefMapper.ToStructInfo(arm, transId).PrimaryTable);
 
-            return new ArmFormSession(transId, arm, parser, validate, store, _db);
+            var session = new ArmFormSession(transId, arm, parser, validate, store, _db);
+
+            // ParserObject: what SaveAmend stores of the form's parser.
+            store.ParserGetVarValue = parser.GetVarValue;
+            store.ParserVarList = session.ParserVariables;
+            return session;
         }
 
         /// <summary>

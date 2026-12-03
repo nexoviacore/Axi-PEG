@@ -52,7 +52,12 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/AxPegEngine.Lookups.cs` | Read-only lookups (FillDynamicParams, GetReportingManager, ...) |
 | `Services/Peg/AxPegEngine.Records.cs` | Writes of workflow records (tasks, task status, process, task params) |
 | `Services/Peg/AxPegEngine.Status.cs` | Load-time state: IsPegTaskInitiated, GetProcessStatusNew, GetTaskPendingWithUsers, CreatePEGorAmendDataJSON, AddPEGConfigs, HasPegActiveTasks |
-| `Services/Peg/AxPegEngine.Amendment.cs` | GetNextProcessAmendmentTask, SaveAmend, GetProcessStatusForAmend, GetAmendmentConfirmation, FetchAmendForLoadData, ConvertDataStringToJson; `IPegAmendmentStore` + `PendingPegAmendmentStore` |
+| `Services/Peg/AxPegEngine.Amendment.cs` | GetNextProcessAmendmentTask, SaveAmend, GetProcessStatusForAmend, GetAmendmentConfirmation, FetchAmendForLoadData, ConvertDataStringToJson; `IPegAmendmentStore` + `PendingPegAmendmentStore` (test-only) |
+| `Services/Peg/AxAmend.cs` | `uAxAmend.pas` TAxAmend: SaveAmend, AcceptAmend, DiscardAmend (implements `IPegAmendmentStore` and `IPegAmendRuntime`) |
+| `Services/Peg/AxAmend.Save.cs` | StoreFieldList, UpdateRowPositions, ParseDelRowsXML, EscapeCRLF, StoreParserList, StoreOtherLists, WriteStringList, PushDataIntoAxAmend |
+| `Services/Peg/AxAmend.Restore.cs` | ReStoreData, LoadDataFromAxAmend, LoadFieldValueToStringList, ReStoreFieldList, RestoreParserList, RestoreOtherLists, PrepareNewMaxRowsList, DiscardAmendData |
+| `Services/Peg/AxAmendContext.cs` | Request-local TAxAmend state (host objects and slFieldList / slParserList / slRecordIdList) |
+| `Services/Peg/IAxAmendFormSession.cs` | What AcceptAmend uses of the TDbCall (store data, parser variables, NewMaxRows, DeleteRow, SubmitValue); implemented by `ArmFormSession` |
 | `Services/Interfaces/IAxPegEngine.cs` | Interface registered in DI |
 
 ### Helper files
@@ -87,7 +92,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | --- | --- |
 | `Services/Peg/Actions/PegActionsContext.cs` | Request-local state that replaces TAxPEGActions instance fields (`PegActionsContext`, `PegStructInfo`) |
 | `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession` (implemented by `Services/FormRuntime/`, see below) |
-| `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime`, `PendingPegAmendRuntime` |
+| `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime` (implemented by `AxAmend`), `PendingPegAmendRuntime` (test-only) |
 | `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
 
@@ -153,8 +158,6 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 | Stub | File | Missing Pascal unit |
 | --- | --- | --- |
 | `PendingAsbSession` | `Services/PegRest/PegRestCollaborators.cs` | uASBCommonObj (`ValidateSessionForMob`) |
-| `PendingPegAmendRuntime` | `Services/Peg/Actions/IPegAmendRuntime.cs` | uAxAmend |
-| `PendingPegAmendmentStore` | `Services/Peg/AxPegEngine.Amendment.cs` | uAxAmend |
 | `PendingPegActionsMessaging` | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |
 | `PendingPegNotificationPublisher` | `Services/Peg/PegCollaborators.cs` | uPublishToRMQ |
 

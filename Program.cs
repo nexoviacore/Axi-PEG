@@ -25,11 +25,13 @@ builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>
 builder.Services.AddScoped<AxPeg.Services.FormRuntime.ArmAxpertRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.FormRuntime.ArmFormRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegActionsMessaging, AxPeg.Services.Peg.Actions.PendingPegActionsMessaging>();
-builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegAmendRuntime, AxPeg.Services.Peg.Actions.PendingPegAmendRuntime>();
+// Amendments (uAxAmend: TAxAmend): one object serves SaveAmend (TAxPEG) and AcceptAmend / DiscardAmend (the actions).
+builder.Services.AddScoped<AxPeg.Services.Peg.AxAmend>();
+builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegAmendRuntime>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.AxPegActionsEngine>();
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Peg.Actions.PegTaskActions>();
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher, AxPeg.Services.Peg.PendingPegNotificationPublisher>();
-builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore, AxPeg.Services.Peg.PendingPegAmendmentStore>();
+builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.IAsbSession, AxPeg.Services.PegRest.PendingAsbSession>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.IStompPublisher, AxPeg.Services.PegRest.StompPublisher>();

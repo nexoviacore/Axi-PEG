@@ -7,16 +7,13 @@ using static AxPeg.Services.Peg.PegLegacy;
 
 namespace AxPeg.Services.Peg
 {
-    /// <summary>
-    /// TAxAmend.SaveAmend (uAxAmend.pas). That unit was not part of the provided legacy
-    /// sources; the default implementation refuses to run so that an amendment is never
-    /// started without its AxAmend record.
-    /// </summary>
+    /// <summary>TAxAmend.SaveAmend (uAxAmend.pas), implemented by <see cref="AxAmend"/>.</summary>
     public interface IPegAmendmentStore
     {
         Task SaveAmendAsync(PegContext context);
     }
 
+    /// <summary>Refuses to run, so that an amendment is never started without its AxAmend record (kept for the tests).</summary>
     public sealed class PendingPegAmendmentStore : IPegAmendmentStore
     {
         public Task SaveAmendAsync(PegContext context) =>

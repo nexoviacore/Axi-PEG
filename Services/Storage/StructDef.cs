@@ -168,6 +168,9 @@ namespace AxPeg.Services.Storage
         public int FrameNo { get; set; }
         public string TableName { get; set; } = string.Empty;
 
+        /// <summary>Caption: the frame's (dc's) caption, stored with each amended field.</summary>
+        public string Caption { get; set; } = string.Empty;
+
         /// <summary>StartIndex / FieldCount: the frame's fields in StructDef.Flds.</summary>
         public int StartIndex { get; set; }
         public int FieldCount { get; set; }

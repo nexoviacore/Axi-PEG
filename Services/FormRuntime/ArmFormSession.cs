@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using AxParserApp;
 using AxPeg.Repositories.Interfaces;
+using AxPeg.Services.Peg;
 using AxPeg.Services.Peg.Actions;
 using AxPeg.Services.Storage;
 using AxStructDef.Models;
@@ -26,7 +27,7 @@ namespace AxPeg.Services.FormRuntime
     /// StoreData → ARM on load, request → ARM on submit (where ARM validates each field and runs
     /// its expressions), and ARM → StoreData just before the save.
     /// </summary>
-    public sealed class ArmFormSession : IPegFormSession
+    public sealed class ArmFormSession : IAxAmendFormSession
     {
         private readonly ArmStructDef _arm;
         private readonly AxParser _parser;
@@ -66,6 +67,43 @@ namespace AxPeg.Services.FormRuntime
 
         public string GetFieldValue(string fieldName, int rowNo) => _store.GetFieldValue(fieldName, rowNo);
 
+        /// <summary>dbCall.storedata.</summary>
+        public StoreData Store => _store;
+
+        /// <summary>dbCall.NewMaxRows. The save here sizes the frames from the store data, so it is kept for AxAmend only.</summary>
+        public List<string> NewMaxRows { get; } = new();
+
+        /// <summary>Parser.Varlist with VarTypeStr (VarTypeList holds one type per variable).</summary>
+        public IReadOnlyList<KeyValuePair<string, string>> ParserVariables()
+        {
+            var result = new List<KeyValuePair<string, string>>();
+            List<string> names = _parser.VarList ?? new List<string>();
+            List<string> types = _parser.VarTypeList ?? new List<string>();
+            for (int i = 0; i < names.Count; i++)
+            {
+                result.Add(new KeyValuePair<string, string>(names[i], i < types.Count ? types[i] : string.Empty));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// dbCall.storedata.DeleteRow, applied to the ARM definition too so that the save
+        /// (which copies the ARM values into the store data) does not bring the row back.
+        /// </summary>
+        public async Task DeleteRowAsync(int frameNo, int rowNo)
+        {
+            await _store.DeleteRowAsync(frameNo, rowNo);
+            _arm.DeleteRow(frameNo, rowNo);
+        }
+
+        /// <summary>StoreData.SubmitValue, applied to the ARM definition too (see <see cref="DeleteRowAsync"/>).</summary>
+        public void SubmitValue(string fieldName, int rowNo, string value, string oldValue, double idValue, double oldIdValue, double recordId)
+        {
+            _store.SubmitValue(fieldName, rowNo, value, oldValue, idValue, oldIdValue, recordId);
+            _arm.SubmitValue(fieldName, rowNo, value, oldValue, (long)idValue, (long)oldIdValue, (long)recordId);
+        }
+
         /// <summary>dbCall.LoadData: TStoreData.LoadTrans, then the loaded rows into ARM (SubmitValueOnLoad).</summary>
         public async Task LoadDataAsync(double recordId)
         {
@@ -101,6 +139,9 @@ namespace AxPeg.Services.FormRuntime
         /// </summary>
         public async Task SubmitAsync(XDocument transactionXml, bool submitClientValues)
         {
+            // delrowsnode: the rows the user deleted, handed to SaveAmend.
+            _store.DelRowsNode = transactionXml.Root?.Element("delrows");
+
             XElement? dataNode = transactionXml.Root?.Element("data");
             if (dataNode == null)
             {
