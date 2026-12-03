@@ -1,6 +1,27 @@
 @AxPeg_HostAddress = http://localhost:5012
 
-GET {{AxPeg_HostAddress}}/weatherforecast/
-Accept: application/json
+# AxApprove in the legacy TASBPeg request shape (as ARM sends it). Fill in a real app, user and task.
+POST {{AxPeg_HostAddress}}/api/v1/SBPegRest/AxApprove
+Content-Type: application/json
+
+{
+  "axapprove": {
+    "axpapp": "<app>",
+    "username": "<user>",
+    "password": "",
+    "seed": "",
+    "s": "<axpert session id>",
+    "transid": "<transid>",
+    "taskid": "<taskid>",
+    "taskname": "<taskname>",
+    "processname": "<processname>",
+    "keyfield": "<keyfield>",
+    "keyvalue": "<keyvalue>",
+    "status": "approved",
+    "statusreason": "",
+    "statustext": "",
+    "userdata": {}
+  }
+}
 
 ###

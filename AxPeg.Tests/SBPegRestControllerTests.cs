@@ -16,7 +16,6 @@ namespace AxPeg.Tests
     {
         private readonly WebApplicationFactory<Program> _factory;
         private readonly Mock<IAxPegService> _mockPegService = new();
-        private readonly Mock<IAxPegActionsService> _mockActionsService = new();
 
         public SBPegRestControllerTests(WebApplicationFactory<Program> factory)
         {
@@ -26,7 +25,6 @@ namespace AxPeg.Tests
                 {
                     // Register the mocks into the DI container for testing
                     services.AddScoped(_ => _mockPegService.Object);
-                    services.AddScoped(_ => _mockActionsService.Object);
                     // The REST engine's repository needs AxExtend, which reads AppSettings.ini.
                     services.AddScoped(_ => new Mock<AxExtend.Interface.IAxExtend>().Object);
                 });

@@ -44,7 +44,7 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **PEG engine:** TAxPEG is the injected `StoreData.AxPeg` (`IAxPegEngine`) plus a `PegContext` that InitPEG creates once per store data, as the Pascal kept one AxPEG object. Null `AxPeg` behaves like an unassigned AxPEG: each call is logged and skipped. The caller sets `AxPeg`, `SDRegVarToParser`, `ParserGetVarValue`, `ObjectAsbDataObj` and `Settings.ConnectionName`. gf.bAxPegReadOnlyTrans and gf.sAxPegStatus are `AxPegReadOnlyTrans` and `AxPegStatus`, copied to and from the context around IsPegTaskInitiated and FetchAmendForLoadData.
 - **SaveAmend not usable yet:** the engine's amendment store (uAxAmend, `TAxAmend`) is not migrated, so saving an existing record of an amendment-enabled form raises NotSupportedException. The Pascal also handed AxPEG the store data, parser object and deleted-rows node; those are not passed until uAxAmend is ported.
 - **Form XML:** PushSaveDataToQueue reads the a31 save-mode node from `StructDef.Xml` (structdef.XML).
-- **Not wired yet:** `FormPersistenceService` does not call `IAxPegEngine` yet. The existing `AxPegService` methods are still the simplified versions.
+- **Not wired yet:** no save path calls `IAxPegEngine` yet (`StoreData.AxPeg` is not assigned). The remaining `AxPegService` methods are still the simplified versions.
 
 Intentional parity deviations (ADR 0007):
 
@@ -83,7 +83,7 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
-- **Not wired yet:** no endpoint calls the actions. `AxPegActionsService` still holds the simplified versions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
+- **Not wired yet:** no endpoint calls the actions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
 
 Intentional parity deviations (ADR 0007):
 
@@ -122,7 +122,7 @@ Open items:
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
-- **Not wired yet:** the existing `FormPersistenceService` is still the simplified version, and nothing creates a `StoreData` yet.
+- **Wiring:** `ArmFormSession` (Services/FormRuntime) creates the `StoreData` for the actions; no endpoint saves a form on its own yet.
 
 Kept as in the Pascal (behavior, not a fix):
 

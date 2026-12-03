@@ -24,26 +24,6 @@ namespace AxPeg.Services.Peg
         Task PushSaveDataAsync(PegContext context, string queueName, string apiPayload, string rmqApiUrl, string scriptsApiUrl);
     }
 
-    public sealed class PendingPegTaskActions : IPegTaskActions
-    {
-        public Task DoAutoForwardForSameUserAsync(PegContext context, string taskId)
-        {
-            Log.Warning("PEG DoAutoForwardForSameUser for task {TaskId} skipped: uAxPEGActions is not migrated yet.", taskId);
-            return Task.CompletedTask;
-        }
-
-        public Task CallPEGApproveUsingTaskIdAsync(PegContext context, string taskId)
-        {
-            Log.Warning("PEG CallPEGApproveUsingTaskId for task {TaskId} skipped: uAxPEGActions is not migrated yet.", taskId);
-            return Task.CompletedTask;
-        }
-
-        public Task DoAutoApprovalForOrphanTasksAsync(PegContext context, string transId, string taskId, string processName, string taskName, string keyField, string keyValue)
-        {
-            Log.Warning("PEG DoAutoApprovalForOrphanTasks for task {TaskId} skipped: uAxPEGActions is not migrated yet.", taskId);
-            return Task.CompletedTask;
-        }
-    }
 
     public sealed class PendingPegNotificationPublisher : IPegNotificationPublisher
     {

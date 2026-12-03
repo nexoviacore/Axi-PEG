@@ -160,11 +160,4 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 
 ## Earlier partial ports (before this migration)
 
-These existed before the port and are simplified versions of the Pascal (ADR 0003). They are still registered in `Program.cs`; only `AxPegService` is still called by the controller (CanInitiate, IsV2Process).
-
-| .NET file | Partial port of |
-| --- | --- |
-| `Services/AxPegService.cs` | `uAxPEG 1.pas` |
-| `Services/AxPegActionsService.cs` | `uAxPEGActions 1.pas` |
-| `Services/FormPersistenceService.cs` | `uStoredata 2.pas` |
-| `Services/SBPegRestService.cs` | `uASBPegRestObj.pas` |
+These were simplified versions of the Pascal (ADR 0003). `AxPegActionsService`, `FormPersistenceService` and `SBPegRestService` were removed on 2026-12-03 once the parity ports replaced them. Only `Services/AxPegService.cs` remains, because the controller's `CanInitiate` and `IsV2Process` routes still call it; it goes once those routes move to `AxPegEngine`.

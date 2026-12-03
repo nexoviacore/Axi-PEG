@@ -34,21 +34,23 @@ AxPeg/
 ├── Controllers/
 │   └── SBPegRestController.cs          # HTTP API endpoints (/api/v1/SBPegRest)
 ├── Dtos/
-│   ├── Request/                        # Payload contracts (InitiateRequest, ActionRequest)
+│   ├── Request/                        # Payload contracts (InitiateRequest)
 │   └── Response/                       # Standard response contract (ServiceResponse<T>)
 ├── Services/
-│   ├── Interfaces/                     # Service abstractions (IAxPegService, IAxPegActionsService, etc.)
-│   ├── AxPegService.cs                 # Process state evaluator & subtask tree validator
-│   ├── AxPegActionsService.cs          # Task lifecycle executor (Approve, Reject, Forward, Return)
-│   └── SBPegRestService.cs             # Legacy payload transformation & XML/JSON serializers
+│   ├── Interfaces/                     # Service abstractions (IAxPegService, IAxPegEngine)
+│   ├── AxPegService.cs                 # Older partial port; still serves CanInitiate / IsV2Process
+│   ├── Storage/                        # StoreData: port of uStoredata 2.pas (TStoreData)
+│   ├── Peg/                            # AxPegEngine: port of uAxPEG 1.pas (TAxPEG)
+│   ├── Peg/Actions/                    # AxPegActionsEngine: port of uAxPEGActions 1.pas (TAxPEGActions)
+│   ├── PegRest/                        # AsbPegRestEngine: port of uASBPegRestObj.pas (TASBPegObj)
+│   └── FormRuntime/                    # Form runtime on ARM's AxStructDef / AxParser / AxValidate
 ├── Repositories/
 │   ├── Interfaces/                     # Data access abstractions
 │   └── StoreDataRepository.cs          # Database operations, sequence generation, change history
 ├── Lib/
 │   ├── Interfaces/                     # Infrastructure service abstractions
 │   ├── RedisCacheService.cs            # Redis cache integration
-│   ├── RabbitMQPublisher.cs            # RabbitMQ notification publisher
-│   └── EmailService.cs                 # SMTP email notification dispatch
+│   └── AxRuntime.cs                    # Axpert runtime helpers (Gen_id, timestamps)
 ├── Exceptions/
 │   ├── CustomExceptions.cs             # Domain exception types
 │   └── GlobalExceptionMiddleware.cs    # Global exception handler middleware
@@ -60,10 +62,12 @@ AxPeg/
 
 | Legacy Delphi Module | Modern .NET Component | Primary Responsibility |
 | :--- | :--- | :--- |
-| `uStoredata 2.pas` | `StoreDataRepository.cs` | Transactions, sequence generators, history recording, site sync |
-| `uAxPEG 1.pas` | `AxPegService.cs` | Task limits, process evaluation, subtask trees, parameter parsing |
-| `uAxPEGActions 1.pas` | `AxPegActionsService.cs` | Task lifecycle actions (Approve, Reject, Forward, Return) |
-| `uASBPegRestObj.pas` | `SBPegRestService.cs` | Legacy payload transformations, XML/JSON conversion |
+| `uStoredata 2.pas` | `Services/Storage/StoreData*.cs` | Form load/save, sequences, history, outbound |
+| `uAxPEG 1.pas` | `Services/Peg/AxPegEngine*.cs` | Process evaluation, task creation, status, amendments |
+| `uAxPEGActions 1.pas` | `Services/Peg/Actions/AxPegActionsEngine*.cs` | Task actions (Approve, Reject, Forward, Return, Check, Send, ...) |
+| `uASBPegRestObj.pas` | `Services/PegRest/AsbPegRestEngine*.cs` | REST actions behind `SBPegRestController` |
+
+File-level detail: `docs/migration/pascal-to-dotnet-file-map.md`.
 
 ---
 
