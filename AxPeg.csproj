@@ -41,10 +41,14 @@
 
   <!--
     ARM's AppSettingsService (created by AxExtend) reads AppSettings.ini from the folder ABOVE the
-    executable's folder (for dotnet run: bin\Debug\AppSettings.ini). Copy it there after each build.
+    executable's folder (for dotnet run: bin\Debug\AppSettings.ini). Seed it there once, when none
+    exists; an AppSettings.ini already there is the machine's own configuration and is never overwritten.
   -->
   <Target Name="CopyArmAppSettings" AfterTargets="Build" Condition="Exists('AppSettings.ini')">
-    <Copy SourceFiles="AppSettings.ini" DestinationFolder="$([System.IO.Path]::GetFullPath('$(OutDir)..'))" SkipUnchangedFiles="true" />
+    <PropertyGroup>
+      <ArmAppSettingsDir>$([System.IO.Path]::GetFullPath('$(OutDir)..'))</ArmAppSettingsDir>
+    </PropertyGroup>
+    <Copy SourceFiles="AppSettings.ini" DestinationFolder="$(ArmAppSettingsDir)" Condition="!Exists('$(ArmAppSettingsDir)\AppSettings.ini')" />
   </Target>
 
 </Project>
