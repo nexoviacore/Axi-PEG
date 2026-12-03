@@ -1,0 +1,153 @@
+# Pascal to .NET file map
+
+Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and which helper files they depend on. All paths are relative to `AxPeg/`. The per-capability status and open items are in [conversion-matrix.md](conversion-matrix.md).
+
+## Summary
+
+| Pascal file | Pascal class | Main .NET class | Folder | Status |
+| --- | --- | --- | --- | --- |
+| `uStoredata 2.pas` | `TStoreData` | `StoreData` | `Services/Storage/` | Ported; no endpoint reaches it yet |
+| `uAxPEG 1.pas` | `TAxPEG` | `AxPegEngine` | `Services/Peg/` | Ported |
+| `uAxPEGActions 1.pas` | `TAxPEGActions` | `AxPegActionsEngine` | `Services/Peg/Actions/` | Ported; blocked by the Pending stubs |
+| `uAxPEGActions_utf8.pas` | `TAxPEGActions` | (none) | (none) | Not ported separately: it differs from `uAxPEGActions 1.pas` by one encoding character |
+| `uASBPegRestObj.pas` | `TASBPegObj` | `AsbPegRestEngine` + `SBPegRestController` | `Services/PegRest/`, `Controllers/` | Ported and wired to endpoints; blocked by the Pending stubs |
+
+---
+
+## uStoredata 2.pas (TStoreData)
+
+### Port files
+
+| .NET file | What it holds |
+| --- | --- |
+| `Services/Storage/StoreData.cs` | Constructor, `SetTransType` / `LoadFields`, shared state |
+| `Services/Storage/StoreData.Fields.cs` | Field records: SubmitValue, finding and reading values, sort orders |
+| `Services/Storage/StoreData.Rows.cs` | Row counting, row insert/delete, DataRows |
+| `Services/Storage/StoreData.Load.cs` | LoadTrans and the load of grids, child transactions and images |
+| `Services/Storage/StoreData.Save.cs` | SaveData / the save sequence, save state the form runtime sets |
+| `Services/Storage/StoreData.Delete.cs` | DeleteTrans, IsTransRecord, cancel |
+| `Services/Storage/StoreData.AutoGen.cs` | Auto-numbered fields (AutoGenFields, prefixes, NoAutoGenStr) |
+| `Services/Storage/StoreData.History.cs` | History records, UndoAmendment |
+| `Services/Storage/StoreData.Outbound.cs` | Outbound / site packets (SendTransid, SyncAction) |
+| `Services/Storage/StoreData.Peg.cs` | The TAxPEG calls made from the store data (InitPEG, FetchAmendForLoadData, IsPegTaskInitiated hooks) |
+
+### Helper files
+
+| .NET file | Role |
+| --- | --- |
+| `Services/Storage/StoreDataTypes.cs` | TFieldRec / row / auto-gen records (`FieldRec`, `RowRec`, `FieldData`, `AutoGenRec`, `AutoGenSession`), `StoreDataSettings`, `StoreDataException`, `IStoreDataMDMap`, Delphi list helpers (`DelphiStringList`, `DelphiList`) |
+| `Services/Storage/StructDef.cs` | `StructDef`, `StructField`, `StructFrame`: rebuilt stand-in for Axpert's `TStructDef` (no Pascal source) |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `PegJson`, `IAxRuntime`, `IStoreDataRepository` (see [Shared helpers](#shared-helpers)) |
+
+---
+
+## uAxPEG 1.pas (TAxPEG)
+
+### Port files
+
+| .NET file | What it holds |
+| --- | --- |
+| `Services/Peg/AxPegEngine.cs` | Constructor, host callbacks (EvalExpr, GetFieldValue) |
+| `Services/Peg/AxPegEngine.Flow.cs` | PEG start on save, command evaluation, next-task selection (V1 and V2: `CheckAxProcessDef*`, `EVALProcessSet`, `GetNextTask*`, `PegInit*`) |
+| `Services/Peg/AxPegEngine.Lookups.cs` | Read-only lookups (FillDynamicParams, GetReportingManager, ...) |
+| `Services/Peg/AxPegEngine.Records.cs` | Writes of workflow records (tasks, task status, process, task params) |
+| `Services/Peg/AxPegEngine.Status.cs` | Load-time state: IsPegTaskInitiated, GetProcessStatusNew, GetTaskPendingWithUsers, CreatePEGorAmendDataJSON, AddPEGConfigs, HasPegActiveTasks |
+| `Services/Peg/AxPegEngine.Amendment.cs` | GetNextProcessAmendmentTask, SaveAmend, GetProcessStatusForAmend, GetAmendmentConfirmation, FetchAmendForLoadData, ConvertDataStringToJson; `IPegAmendmentStore` + `PendingPegAmendmentStore` |
+| `Services/Interfaces/IAxPegEngine.cs` | Interface registered in DI |
+
+### Helper files
+
+| .NET file | Role |
+| --- | --- |
+| `Services/Peg/PegContext.cs` | Request-local state that replaces TAxPEG instance fields (`PegContext`, `PegFormField`, `PegNotification`) |
+| `Services/Peg/PegCollaborators.cs` | Seams to other modules: `IPegTaskActions` (TAxPEGActions calls), `IPegNotificationPublisher` (RMQ) + Pending stubs |
+| `Services/Peg/PegJson.cs` | `PegJsonObject`: builds JSON text the way the Pascal string building did |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+
+---
+
+## uAxPEGActions 1.pas (TAxPEGActions)
+
+### Port files
+
+| .NET file | What it holds |
+| --- | --- |
+| `Services/Peg/Actions/AxPegActionsEngine.cs` | Constructor, request JSON reading (`GetJsonValue`) |
+| `Services/Peg/Actions/AxPegActionsEngine.Actions.cs` | AxApprove, AxReject, AxForward, AxCheck, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, bulk / auto approval, auto forward, transfer, escalation |
+| `Services/Peg/Actions/AxPegActionsEngine.Tasks.cs` | Next-task selection and task creation |
+| `Services/Peg/Actions/AxPegActionsEngine.Records.cs` | Writes of workflow records |
+| `Services/Peg/Actions/AxPegActionsEngine.Lookups.cs` | Read-only lookups; `PegRowCursor` (TXDS-style cursor) |
+| `Services/Peg/Actions/AxPegActionsEngine.FormSave.cs` | SaveForm and the userdata save (`sDataDef` wrapper, CallValidateAndSave) |
+| `Services/Peg/Actions/AxPegActionsEngine.Notifications.cs` | RabbitMQ task messages and e-mail notifications |
+| `Services/Peg/Actions/PegTaskActions.cs` | `IPegTaskActions` implementation used by `AxPegEngine` (DoAutoForwardForSameUser, CallPEGApproveUsingTaskId, DoAutoApprovalForOrphanTasks) |
+
+### Helper files
+
+| .NET file | Role |
+| --- | --- |
+| `Services/Peg/Actions/PegActionsContext.cs` | Request-local state that replaces TAxPEGActions instance fields (`PegActionsContext`, `PegStructInfo`) |
+| `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession`, `PendingPegFormRuntime` |
+| `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime`, `PendingPegAmendRuntime` |
+| `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+
+---
+
+## uASBPegRestObj.pas (TASBPegObj)
+
+### Port files
+
+| .NET file | What it holds |
+| --- | --- |
+| `Services/PegRest/AsbPegRestEngine.cs` | TASBPegObj.Create defaults, request parsing, error answers (`CreateErrNode`), GetMetaData |
+| `Services/PegRest/AsbPegRestEngine.Actions.cs` | REST AxApprove, AxReject, AxCheck, AxForward, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, bulk approve |
+| `Services/PegRest/AsbPegRestEngine.Tasks.cs` | REST variants of task creation and navigation |
+| `Services/PegRest/AsbPegRestEngine.FormSave.cs` | REST SaveForm, save and amendment routines |
+| `Controllers/SBPegRestController.cs` | HTTP routes under `/api/v1/SBPegRest` (GetMetaData, AxApprove, AxReject, AxCheck, AxForward, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, plus CanInitiate and IsV2Process) |
+
+### Helper files
+
+| .NET file | Role |
+| --- | --- |
+| `Services/PegRest/PegRestCollaborators.cs` | `PegRestContext` (request-local state), `IAsbSession` + `PendingAsbSession` (uASBCommonObj `ValidateSessionForMob`), `IStompPublisher` + `StompPublisher` |
+| Reused from uAxPEGActions | `AxPegActionsEngine`, `PegActionsContext` (with `AsbRestCopy = true`), `PegRowCursor`, the form / amend / messaging seams |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+
+---
+
+## Shared helpers
+
+Used by more than one port.
+
+| .NET file | Role | Used by |
+| --- | --- | --- |
+| `Services/Peg/PegSqlBase.cs` | Base class: DB type (`oracle` / `postgre` / `ms sql` / `mysql`), `Gen_id`, SQL execution over the caller's connection | StoreData, AxPegEngine, AxPegActionsEngine, AsbPegRestEngine |
+| `Services/Peg/PegLegacy.cs` | Delphi / Axpert function equivalents (`QuotedStr`, `sqllower`, string and date conversions, `GetJsonValue`, ...) | All four ports |
+| `Services/Peg/PegJson.cs` | `PegJsonObject` JSON text builder | AxPegEngine, StoreData.Peg |
+| `Lib/AxRuntime.cs`, `Lib/Interfaces/IAxRuntime.cs` | Axpert runtime helpers with no Pascal source here: `dbm.Gen_id` (new numeric id) and `gf.GetDateTimeStampString` | All four ports |
+| `Repositories/StoreDataRepository.cs`, `Repositories/Interfaces/IStoreDataRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
+| `Program.cs` | DI registration of the engines and the Pending stubs | — |
+
+## Pending stubs (missing Pascal units)
+
+These throw `NotSupportedException` (or only log) until the missing Axpert unit is supplied and ported.
+
+| Stub | File | Missing Pascal unit |
+| --- | --- | --- |
+| `PendingAsbSession` | `Services/PegRest/PegRestCollaborators.cs` | uASBCommonObj (`ValidateSessionForMob`) |
+| `PendingPegFormRuntime` | `Services/Peg/Actions/IPegFormRuntime.cs` | TASBDataObj, TDbCall, TStructDef, TEval |
+| `PendingPegAmendRuntime` | `Services/Peg/Actions/IPegAmendRuntime.cs` | uAxAmend |
+| `PendingPegAmendmentStore` | `Services/Peg/AxPegEngine.Amendment.cs` | uAxAmend |
+| `PendingPegActionsMessaging` | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |
+| `PendingPegNotificationPublisher` | `Services/Peg/PegCollaborators.cs` | uPublishToRMQ |
+
+## Earlier partial ports (before this migration)
+
+These existed before the port and are simplified versions of the Pascal (ADR 0003). They are still registered in `Program.cs`; only `AxPegService` is still called by the controller (CanInitiate, IsV2Process).
+
+| .NET file | Partial port of |
+| --- | --- |
+| `Services/AxPegService.cs` | `uAxPEG 1.pas` |
+| `Services/AxPegActionsService.cs` | `uAxPEGActions 1.pas` |
+| `Services/FormPersistenceService.cs` | `uStoredata 2.pas` |
+| `Services/SBPegRestService.cs` | `uASBPegRestObj.pas` |
