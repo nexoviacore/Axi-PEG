@@ -272,6 +272,12 @@ namespace AxPeg.Services.PegRest
                 string saveResult = await SaveFormAsync(rctx, AxPegActionsEngine.GetSaveFormPayLoad(saveInput, transId, dataDef), transId, serviceCall);
                 Log.Debug("Result of SaveForm : {Result}", saveResult);
             }
+            else
+            {
+                // No userdata, so no SaveForm: open the form session anyway (intentional parity
+                // deviation, see AxPegActionsEngine.EnsureFormSessionAsync).
+                await _actions.EnsureFormSessionAsync(ctx, serviceCall, transId);
+            }
 
             await _actions.AddRecToAxActiveTaskStatusAsync(ctx, request, serviceCall);
             switch (action)

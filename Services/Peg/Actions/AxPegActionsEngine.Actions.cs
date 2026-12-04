@@ -208,6 +208,10 @@ namespace AxPeg.Services.Peg.Actions
                 {
                     await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: true);
                 }
+                else
+                {
+                    await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
+                }
 
                 await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
                 string keyField = J(ctx, ServiceCall, "keyfield");
@@ -259,6 +263,10 @@ namespace AxPeg.Services.Peg.Actions
                 {
                     await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: false);
                 }
+                else
+                {
+                    await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
+                }
 
                 await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
                 string taskType = await GetTaskTypeAsync(fields.TaskId);
@@ -307,6 +315,10 @@ namespace AxPeg.Services.Peg.Actions
             {
                 await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: false);
             }
+            else
+            {
+                await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
+            }
 
             await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
             string keyField = J(ctx, ServiceCall, "keyfield").Trim();
@@ -336,6 +348,10 @@ namespace AxPeg.Services.Peg.Actions
                 if (data != null)
                 {
                     await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: false);
+                }
+                else
+                {
+                    await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
                 }
 
                 await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
@@ -396,6 +412,10 @@ namespace AxPeg.Services.Peg.Actions
                 if (data != null)
                 {
                     await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: false);
+                }
+                else
+                {
+                    await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
                 }
 
                 await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
@@ -459,6 +479,10 @@ namespace AxPeg.Services.Peg.Actions
                 // AxSkip neither records the data nor re-checks it for form fields.
                 await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: false, replaceKeyField: true);
             }
+            else
+            {
+                await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
+            }
 
             await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);
             string keyValue = J(ctx, ServiceCall, "keyvalue");
@@ -497,6 +521,10 @@ namespace AxPeg.Services.Peg.Actions
                 if (data != null)
                 {
                     await SaveUserDataAsync(ctx, ServiceCall, fields, data, recordTaskData: true, replaceKeyField: false);
+                }
+                else
+                {
+                    await EnsureFormSessionAsync(ctx, ServiceCall, fields.TransId);
                 }
 
                 await AddRecToAxActiveTaskStatusAsync(ctx, ctx.Request, ServiceCall);

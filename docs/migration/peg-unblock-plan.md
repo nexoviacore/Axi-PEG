@@ -64,6 +64,8 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 **Status (2026-12-03):** implemented by `ArmFormSession` (ARM `Validate` + ported `StoreData`). Still open: `CheckForAccess` (reported as unchecked), the GetJSON result format, value-format checks.
 
+**Live run (2026-12-04, PEG TEST, through the Postman collection):** AxApprove (both levels), AxReject, AxReturn, AxSend, AxWithdraw, AxSkip and AxRecall work end to end. Actions without `userdata` used to fail for want of a form session; `EnsureFormSessionAsync` now opens one (intentional parity deviation, see conversion-matrix.md). AxForward on a level with a single task creates no next task, as in the Pascal ("Only one index found").
+
 **Today:** every action (AxApprove, AxReject, AxForward, AxSend, SaveForm, ...) loads the form, submits the user's values and validates and saves before it writes the task status. `PendingPegFormRuntime` throws at that point, so no action writes anything.
 
 **Fix:** implement `IPegFormRuntime` / `IPegFormSession` (`Services/Peg/Actions/IPegFormRuntime.cs`) on the ported `StoreData`:

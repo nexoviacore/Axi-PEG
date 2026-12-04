@@ -110,6 +110,51 @@ namespace AxPeg.Services.Peg.Actions
         }
 
         /// <summary>
+        /// Opens the host form session and loads the task's record when the request carried no
+        /// userdata, so no SaveForm ran. Saves nothing.
+        /// Intentional parity deviation (ADR 0007, reliability): the Pascal created dbCall only in
+        /// SaveForm, so without userdata it ran on a nil dbCall: task params, next-task conditions
+        /// and field lookups came back empty and AxActiveTaskParams got the request's record id. The
+        /// port's form callers raise instead, which failed AxReject / AxCheck / AxForward / AxReturn
+        /// (after AxForward's non-transactional writes) and left AxSkip without its next task. ARM
+        /// always sends userdata ({}), so its calls see no difference.
+        /// </summary>
+        public async Task EnsureFormSessionAsync(PegActionsContext ctx, string serviceCall, string transId)
+        {
+            if (ctx.Form != null)
+            {
+                return;
+            }
+
+            // ASBDataObj.CreateAndSetDbCall when there is no dbCall or it holds another transaction.
+            if (ctx.HostFormSession == null || !string.Equals(ctx.HostFormSession.TransId, transId, StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.HostFormSession = await _forms.CreateSessionAsync(ctx, transId);
+            }
+
+            IPegFormSession form = ctx.HostFormSession;
+            ctx.Form = form;
+
+            string keyField = J(ctx, serviceCall, "keyfield");
+            string keyValue = J(ctx, serviceCall, "keyvalue");
+            string processName = J(ctx, serviceCall, "processname");
+            ctx.GlobKeyValue = keyValue;
+            form.RegisterVar(keyField, 'c', keyValue);
+
+            string recId = ctx.IsAmendmentProcess ? ctx.AxRecordId : await GetRecIDAsync(processName, transId, keyValue);
+            if (recId.Trim() == string.Empty)
+            {
+                recId = "0";
+            }
+
+            Log.Debug("EnsureFormSession: no userdata, loading record {RecId} of {TransId}", recId, transId);
+            if (recId != "0")
+            {
+                await form.LoadDataAsync(double.Parse(recId, NumberStyles.Float, CultureInfo.InvariantCulture));
+            }
+        }
+
+        /// <summary>
         /// GetSaveFormPayLoad: sets transid and recdata on the save input (moved to the end, as
         /// RemovePair + AddPair did) and wraps it as {"savedata": input}.
         /// </summary>
