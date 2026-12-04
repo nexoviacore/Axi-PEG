@@ -138,6 +138,10 @@ namespace AxPeg.Services.PegRest
         /// CreateErrNode: '&lt;error&gt;msg&lt;/error&gt;' for an XML result, otherwise
         /// {"error":{"status":"Failed","msg":"..."}} with the error tags removed and backslashes
         /// and quotes escaped.
+        /// Intentional parity deviation (ADR 0007, reliability): control characters (line breaks,
+        /// tabs) are escaped too. The Pascal leaves them raw; .NET driver messages carry them
+        /// (Npgsql: "...\n\nPOSITION: 8"), so the error text was invalid JSON and the route
+        /// answered null instead of the error.
         /// </summary>
         public static string CreateErrNode(string errMsg, bool xmlResult)
         {
@@ -148,7 +152,35 @@ namespace AxPeg.Services.PegRest
 
             errMsg = errMsg.Replace("<error>", string.Empty).Replace("</error>", string.Empty)
                 .Replace("\\", "\\\\").Replace("\"", "\\\"");
-            return "{\"error\":{\"status\":\"Failed\",\"msg\":\"" + errMsg + "\"}}";
+            return "{\"error\":{\"status\":\"Failed\",\"msg\":\"" + EscapeControlChars(errMsg) + "\"}}";
+        }
+
+        /// <summary>Escapes the characters below U+0020, which JSON strings may not hold raw.</summary>
+        private static string EscapeControlChars(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            foreach (char c in text)
+            {
+                switch (c)
+                {
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < ' ')
+                        {
+                            sb.Append("\\u").Append(((int)c).ToString("x4"));
+                        }
+                        else
+                        {
+                            sb.Append(c);
+                        }
+
+                        break;
+                }
+            }
+
+            return sb.ToString();
         }
 
         /// <summary>
