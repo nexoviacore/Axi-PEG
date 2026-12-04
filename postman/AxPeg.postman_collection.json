@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "f7293183-f8db-4481-8338-ede39115273c",
     "name": "AxPeg - SBPegRest",
-    "description": "AxPeg (.NET port of the legacy ASBPegRest PEG service). Every action takes the legacy body {\"<action>\": {...}} and answers HTTP 200 with the result or error in the body.\n\nRun order: 1. Validation works with no database. 2-3 need a dev database, real open tasks (fill the environment) and the session check (B1, issue #16).\n\nFixtures: the plain requests use transid/taskid/...; scenario requests use their own prefix (check_, forward_, return_, retprior_, branch_, bulk_, amend_) because each action needs a task on a level that allows it. Each fixture task belongs to one user (the <prefix>_username variable, else username); password is shared, so set it for whichever user you run. An action consumes its task: refill the fixture after a successful run.",
+    "description": "AxPeg (.NET port of the legacy ASBPegRest PEG service). Every action takes the legacy body {\"<action>\": {...}} and answers HTTP 200 with the result or error in the body.\n\nRun order: 1. Validation works with no database. 2-3 need a dev database, real open tasks (fill the environment) and the session check (B1, issue #16).\n\nFixtures: the plain requests use transid/taskid/...; scenario requests use their own prefix (check_, forward_, return_, retprior_, branch_, bulk_, amend_) because each action needs a task on a level that allows it. Fixtures use only admin and salmansheriff9944: each scenario has a <prefix>_username variable (else username); password is shared, and s must be that user's live Axpert session id. An action consumes its task: refill the fixture after a successful run.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1104,7 +1104,7 @@
                 "AxCheck"
               ]
             },
-            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. Fixture check_*: an open Check task (processtest, level 2).",
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. Fixture check_*: an open Check task (processtest, level 2). Fixture left empty: neither admin nor salmansheriff9944 has an open task of this kind in devpgbase114; fill the check_* variables before running.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"axcheck\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{check_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{check_transid}}\",\n    \"taskid\": \"{{check_taskid}}\",\n    \"taskname\": \"{{check_taskname}}\",\n    \"processname\": \"{{check_processname}}\",\n    \"keyfield\": \"{{check_keyfield}}\",\n    \"keyvalue\": \"{{check_keyvalue}}\",\n    \"status\": \"checked\",\n    \"statustext\": \"Checked from Postman\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
@@ -1157,7 +1157,7 @@
             "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. Fixture forward_*: an open task on a level with approve_forwardto set (PEG TEST, level 2).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axforward\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{forward_transid}}\",\n    \"taskid\": \"{{forward_taskid}}\",\n    \"taskname\": \"{{forward_taskname}}\",\n    \"processname\": \"{{forward_processname}}\",\n    \"keyfield\": \"{{forward_keyfield}}\",\n    \"keyvalue\": \"{{forward_keyvalue}}\",\n    \"status\": \"forwarded\",\n    \"statustext\": \"Forwarded from Postman\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axforward\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{forward_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{forward_transid}}\",\n    \"taskid\": \"{{forward_taskid}}\",\n    \"taskname\": \"{{forward_taskname}}\",\n    \"processname\": \"{{forward_processname}}\",\n    \"keyfield\": \"{{forward_keyfield}}\",\n    \"keyvalue\": \"{{forward_keyvalue}}\",\n    \"status\": \"forwarded\",\n    \"statustext\": \"Forwarded from Postman\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1207,7 +1207,7 @@
             "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. Fixture return_*: an open task on a returnable level (work from home request, level 2). returnto: 0 initiator, 1 prior index; or name a level in returnleveltask.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{return_transid}}\",\n    \"taskid\": \"{{return_taskid}}\",\n    \"taskname\": \"{{return_taskname}}\",\n    \"processname\": \"{{return_processname}}\",\n    \"keyfield\": \"{{return_keyfield}}\",\n    \"keyvalue\": \"{{return_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{return_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{return_transid}}\",\n    \"taskid\": \"{{return_taskid}}\",\n    \"taskname\": \"{{return_taskname}}\",\n    \"processname\": \"{{return_processname}}\",\n    \"keyfield\": \"{{return_keyfield}}\",\n    \"keyvalue\": \"{{return_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1600,7 +1600,7 @@
                 "AxReturn"
               ]
             },
-            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. returnto 1 returns to the previous index. Fixture retprior_*: an open task on a level with return_to_priorindex = T (pegstatus, level 2).",
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. returnto 1 returns to the previous index. Fixture retprior_*: an open task on a level with return_to_priorindex = T (pegstatus, level 2). Fixture left empty: neither admin nor salmansheriff9944 has an open task of this kind in devpgbase114; fill the retprior_* variables before running.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{retprior_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{retprior_transid}}\",\n    \"taskid\": \"{{retprior_taskid}}\",\n    \"taskname\": \"{{retprior_taskname}}\",\n    \"processname\": \"{{retprior_processname}}\",\n    \"keyfield\": \"{{retprior_keyfield}}\",\n    \"keyvalue\": \"{{retprior_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Returned to prior index from Postman\",\n    \"returnto\": \"1\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
@@ -1650,7 +1650,7 @@
                 "AxReturn"
               ]
             },
-            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. returnleveltask names the level to return to. Uses the retprior_* fixture, so it competes with 'AxReturn - to prior index' for the same task.",
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. returnleveltask names the level to return to. Uses the retprior_* fixture, so it competes with 'AxReturn - to prior index' for the same task. Fixture left empty: neither admin nor salmansheriff9944 has an open task of this kind in devpgbase114; fill the retprior_* variables before running.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{retprior_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{retprior_transid}}\",\n    \"taskid\": \"{{retprior_taskid}}\",\n    \"taskname\": \"{{retprior_taskname}}\",\n    \"processname\": \"{{retprior_processname}}\",\n    \"keyfield\": \"{{retprior_keyfield}}\",\n    \"keyvalue\": \"{{retprior_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Returned to a named level from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"{{retprior_returnlevel}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
@@ -1700,7 +1700,7 @@
                 "AxApprove"
               ]
             },
-            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. A process with If / Else / End steps. Fixture branch_*: the Else-branch approval of TestProcess (level 5, the last level).",
+            "description": "Needs a dev database with an open task, and the Axpert session check (B1, issue #16). Until B1 is ported every call here answers the session-check error. A process with If / Else / End steps. Fixture branch_*: the Else-branch approval of TestProcess (level 5, the last level). Fixture left empty: neither admin nor salmansheriff9944 has an open task of this kind in devpgbase114; fill the branch_* variables before running.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{branch_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{branch_transid}}\",\n    \"taskid\": \"{{branch_taskid}}\",\n    \"taskname\": \"{{branch_taskname}}\",\n    \"processname\": \"{{branch_processname}}\",\n    \"keyfield\": \"{{branch_keyfield}}\",\n    \"keyvalue\": \"{{branch_keyvalue}}\",\n    \"status\": \"approved\",\n    \"statustext\": \"Approved on a branched process from Postman\",\n    \"nextleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
@@ -1761,7 +1761,7 @@
             "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus B1. On a non-final level this only approves; on the final level it runs AcceptAmend.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"approved\",\n    \"statustext\": \"Amendment approved from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axapprove\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{amend_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"approved\",\n    \"statustext\": \"Amendment approved from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1812,7 +1812,7 @@
             "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus B1. Rejecting runs DiscardAmend, which keeps the AxAmend rows (Pascal parity).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axreject\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"rejected\",\n    \"statustext\": \"Amendment rejected from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axreject\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{amend_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"rejected\",\n    \"statustext\": \"Amendment rejected from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1862,7 +1862,7 @@
             "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus B1. The form's amendment Return button (AmdReturnWS). The level must be returnable.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Amendment returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axreturn\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{amend_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"returned\",\n    \"statustext\": \"Amendment returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1912,7 +1912,7 @@
             "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus B1. Needs a Check level: no amendment-enabled process in devpgbase114 has one yet, so point amend_* at such a task before running this.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"axcheck\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"checked\",\n    \"statustext\": \"Amendment checked from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "raw": "{\n  \"axcheck\": {\n    \"axpapp\": \"{{axpapp}}\",\n    \"username\": \"{{amend_username}}\",\n    \"password\": \"{{password}}\",\n    \"seed\": \"{{seed}}\",\n    \"s\": \"{{s}}\",\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"status\": \"checked\",\n    \"statustext\": \"Amendment checked from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
