@@ -96,11 +96,11 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## B6. RabbitMQ and mail — not blocking, but no notifications go out
 
-**Today:** `PendingPegActionsMessaging` and `PendingPegNotificationPublisher` only log; mail returns `''`. Actions still complete.
+**Today:** RabbitMQ goes through `PublishToRMQ` → ARM's ARMPushToQueue (transport verified against the Docker RabbitMQ on 2026-12-04). The notification payload (queue `axpeg_notification`, axnotify body) is inferred from ARM's PEG services because `uPublishToRMQ.pas` is missing. Mail still only logs and returns `''`. Actions still complete.
 
 **Fix:** port `uPublishToRMQ.pas` (message format, queue names) and `uXSMTP.pas` (mail build, attachments via TPrintDocs). Send through the existing `Lib/RabbitMQPublisher` / `Lib/EmailService`, pointed at non-production infrastructure for testing (ADR 0010). No outbox or retries (ADR 0011).
 
-**Done when:** the captured messages and mails match the legacy ones for the same action.
+**Done when:** the captured messages and mails match the legacy ones for the same action. Still open: compare an `axpeg_notification` message from legacy with AxPeg's (or port `uPublishToRMQ.pas` once supplied), and port uXSMTP.
 
 ---
 

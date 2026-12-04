@@ -153,5 +153,6 @@ namespace AxPeg.Services.Peg
         bool Notification,
         bool UseBusinessDateLogic,
         bool IsTaskNotification,
-        bool IsPEGV2);
+        bool IsPEGV2,
+        string RecordId = ""); // the record the notification is about (the axnotify payload's recordid)
 }

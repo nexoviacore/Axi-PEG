@@ -24,13 +24,15 @@ builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>
 // Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported StoreData.
 builder.Services.AddScoped<AxPeg.Services.FormRuntime.ArmAxpertRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.FormRuntime.ArmFormRuntime>();
-builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegActionsMessaging, AxPeg.Services.Peg.Actions.PendingPegActionsMessaging>();
+// RabbitMQ (uPublishToRMQ: TPublishToRMQ) through ARM's ARMPushToQueue; mail (uXSMTP) is still a stub inside it.
+builder.Services.AddScoped<AxPeg.Services.Peg.Actions.PublishToRMQ>();
+builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegActionsMessaging>(sp => sp.GetRequiredService<AxPeg.Services.Peg.Actions.PublishToRMQ>());
 // Amendments (uAxAmend: TAxAmend): one object serves SaveAmend (TAxPEG) and AcceptAmend / DiscardAmend (the actions).
 builder.Services.AddScoped<AxPeg.Services.Peg.AxAmend>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegAmendRuntime>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.AxPegActionsEngine>();
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Peg.Actions.PegTaskActions>();
-builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher, AxPeg.Services.Peg.PendingPegNotificationPublisher>();
+builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher>(sp => sp.GetRequiredService<AxPeg.Services.Peg.Actions.PublishToRMQ>());
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
 // ARM's AppSettings.ini reader (app connections, schema names), shared by the session check.

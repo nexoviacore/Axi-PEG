@@ -93,7 +93,8 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/Actions/PegActionsContext.cs` | Request-local state that replaces TAxPEGActions instance fields (`PegActionsContext`, `PegStructInfo`) |
 | `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession` (implemented by `Services/FormRuntime/`, see below) |
 | `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime` (implemented by `AxAmend`), `PendingPegAmendRuntime` (test-only) |
-| `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` |
+| `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` (test-only) |
+| `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (notification payload inferred; mail still a stub) |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
 
 ---
@@ -158,8 +159,7 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 
 | Stub | File | Missing Pascal unit |
 | --- | --- | --- |
-| `PendingPegActionsMessaging` | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |
-| `PendingPegNotificationPublisher` | `Services/Peg/PegCollaborators.cs` | uPublishToRMQ |
+| `PendingPegActionsMessaging` (test-only; mail in `PublishToRMQ` is also still a stub) | `Services/Peg/Actions/IPegActionsMessaging.cs` | uXSMTP |
 
 ## Earlier partial ports (before this migration)
 

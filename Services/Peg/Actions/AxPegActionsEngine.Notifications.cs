@@ -30,8 +30,10 @@ namespace AxPeg.Services.Peg.Actions
             try
             {
                 RequireForm(ctx, "PublishMessageToRMQ");
+                // Only an amendment request carries recordid; otherwise read it from the record's make task.
+                string recordId = ctx.AxRecordId is "" or "0" ? await GetRecIDUsingTaskIdAsync(taskId) : ctx.AxRecordId;
                 var message = new PegNotification(taskId, transId, processName, taskName, keyField, keyValue,
-                    remind, escalate, notification, useBusinessDateLogic, ctx.IsTaskNotification, ctx.IsPEGV2);
+                    remind, escalate, notification, useBusinessDateLogic, ctx.IsTaskNotification, ctx.IsPEGV2, recordId);
                 if (ctx.AddPublishRMQObjToList)
                 {
                     ctx.PendingNotifications.Add(message);
