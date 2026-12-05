@@ -219,6 +219,18 @@ namespace AxPeg.Services.PegRest
             PegActionsContext ctx = rctx.Actions;
             string J(string key) => GetJsonValue(request, serviceCall, key);
 
+            // Intentional parity deviation (ADR 0007): AxForward has no transaction, so find the
+            // forward target before any write; without one the task would close with no next task.
+            PegRowCursor? forwardTo = null;
+            if (action == TaskAction.Forward)
+            {
+                forwardTo = await _actions.GetNextTaskForAxForwardAsync(taskName, processName, transId);
+                if (forwardTo.Eof)
+                {
+                    throw new InvalidOperationException(AxPegActionsEngine.NoForwardTaskMessage(taskName, processName));
+                }
+            }
+
             // TstructDef.Create, plus the amendment flags of the request (AxForward reads none).
             PegStructInfo sdef = await _forms.LoadStructAsync(ctx, transId);
             ctx.Struct = sdef;
@@ -286,7 +298,7 @@ namespace AxPeg.Services.PegRest
                     await RejectAsync(rctx, J("keyfield"), J("keyvalue"), transId, taskId, taskName, processName, actionStatus);
                     return;
                 case TaskAction.Forward:
-                    await ForwardAsync(ctx, J("keyfield").Trim(), J("keyvalue").Trim(), transId, taskId, taskName, processName);
+                    await ForwardAsync(ctx, J("keyfield").Trim(), J("keyvalue").Trim(), transId, taskId, taskName, processName, forwardTo!);
                     return;
                 case TaskAction.Return:
                     await ReturnAsync(ctx, J("keyfield").Trim(), J("keyvalue").Trim(), transId, taskId, taskName, processName, actionStatus, returnToIndex);
@@ -328,12 +340,12 @@ namespace AxPeg.Services.PegRest
         }
 
         private async Task ForwardAsync(PegActionsContext ctx, string keyField, string keyValue, string transId, string taskId,
-            string taskName, string processName)
+            string taskName, string processName, PegRowCursor forwardTo)
         {
             await _actions.PushNotificationNewAsync(ctx, taskId, processName, taskName, transId, keyField, keyValue);
 
             // The forwarded task keeps the active index, so the flow continues from it on return.
-            await _actions.AddRecToAxActiveTasksAsync(ctx, await _actions.GetNextTaskForAxForwardAsync(taskName, processName, transId));
+            await _actions.AddRecToAxActiveTasksAsync(ctx, forwardTo);
         }
 
         /// <summary>

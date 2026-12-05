@@ -351,6 +351,10 @@ namespace AxPeg.Services.Peg.Actions
 
         // ---- Next / prior task lookups ---------------------------------------------
 
+        /// <summary>The AxForward failure when the task has no other task at its index to forward to.</summary>
+        public static string NoForwardTaskMessage(string taskName, string processName) =>
+            $"AxForward: no task to forward to after '{taskName}' at its level in process '{processName}'.";
+
         /// <summary>
         /// GetNextTaskForAxForward: the V1 tasks at the current task's index, positioned on the
         /// task that follows the current one (end of data when it is the last).

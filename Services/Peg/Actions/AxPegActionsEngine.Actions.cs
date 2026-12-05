@@ -308,6 +308,14 @@ namespace AxPeg.Services.Peg.Actions
                 return failure;
             }
 
+            // Intentional parity deviation (ADR 0007): find the forward target before any write;
+            // without one the task would close as 'forwarded' with no next task.
+            PegRowCursor forwardTo = await GetNextTaskForAxForwardAsync(fields.TaskName, fields.ProcessName, fields.TransId);
+            if (forwardTo.Eof)
+            {
+                throw new InvalidOperationException(NoForwardTaskMessage(fields.TaskName, fields.ProcessName));
+            }
+
             ctx.Trace = "true";
             ctx.Struct = await _forms.LoadStructAsync(ctx, fields.TransId);
             JsonObject? data = ReadUserData(ctx, ServiceCall);
@@ -326,7 +334,7 @@ namespace AxPeg.Services.Peg.Actions
             await PushNotificationNewAsync(ctx, fields.TaskId, fields.ProcessName, fields.TaskName, fields.TransId, keyField, keyValue);
 
             // The forwarded task keeps the active index, so the flow continues from it on return.
-            await AddRecToAxActiveTasksAsync(ctx, await GetNextTaskForAxForwardAsync(fields.TaskName, fields.ProcessName, fields.TransId));
+            await AddRecToAxActiveTasksAsync(ctx, forwardTo);
             ctx.Struct = null;
             return ParseObject("{\"status\":\"success\",\"msg\":\"AxForward completed successfully.\"}");
         }
