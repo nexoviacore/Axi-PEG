@@ -29,8 +29,3 @@ Not tested yet: resubmitting after a task is sent back, approval rules that depe
 3. Should we block someone from approving the same task twice?
 4. Should a step that is marked "cannot be sent back" actually block it?
 
-## What's still needed
-
-- A side-by-side check against the old service, to prove both give the same results. We need a test copy of the database for this.
-- Some of the old source code, for logins, notifications and email.
-- One more round of testing for the items not tested yet.

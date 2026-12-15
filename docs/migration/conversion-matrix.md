@@ -2,17 +2,23 @@
 
 This matrix tracks the executable Pascal capabilities covered by the AxPeg behavioral-parity conversion. A capability is not complete until its public compatibility contract, durable Ax application database effects, and captured side effects have parity evidence from a sanitized parity fixture.
 
+As of 2026-12-15. "Live" means run end to end against devpgbase114 (Axpert web for records, Postman for AxPeg); no row has legacy parity evidence yet (B8, #24).
+
 | Legacy capability | AxPeg capability | Classification | Parity evidence |
 | --- | --- | --- | --- |
-| `CanInitiatePEG` | `CanInitiate` compatibility endpoint | Pending legacy-environment verification | Public-contract harness and fixture support established; run against the parity environment before routing traffic. |
-| Transaction and primary-form lifecycle | Pending | Pending | Ticket #2 |
-| Sequence, history, and outbound persistence | Pending | Pending | Ticket #3 |
-| Grid, child transaction, tree, and image persistence | Pending | Pending | Ticket #4 |
+| `CanInitiatePEG`, `IsPEGV2Process` | `CanInitiate` / `IsV2Process` routes on `AxPegService` (partial port) | Pending legacy-environment verification; to move into `AxPegEngine` (#26) | Harness and fixture support established, not run. |
+| Transaction and primary-form lifecycle (`uStoredata 2.pas` groups 1-3) | `StoreData` (`Services/Storage/StoreData*.cs`) | Ported; reached only through the actions' form session (`ArmFormSession`); no save endpoint (B7, #23) | Smoke tests; live loads and saves inside action runs. Ticket #2 |
+| Sequence, history and outbound persistence (groups 3-5) | `StoreData` (autogen, history, outbound, site sync) | Ported; site packet helpers (`gf.nowstringWithPriority`, `gf.LenMaxSiteNo`) missing | Smoke tests only. Ticket #3 |
+| Grid, child transaction, tree and image persistence | `StoreData` (row store, child trans, tree links, images) | Ported | Smoke tests only. Ticket #4 |
 | V1 workflow evaluation and task creation | `AxPegEngine` (`CheckAxProcessDefAsync` V1 path, `PegInitAsync`, `GetNextTaskAsync`) | Ported, unreachable: `bIsPEGV2` is always true in the Pascal; classification needs business-owner approval (ADR 0012) | Engine smoke tests only. Ticket #5 |
-| PEG V2, grouped indexes, subtasks, and parameters | `AxPegEngine` (`CheckAxProcessDef_PEGV2Async`, `EVALProcessSetAsync`, `GetNextTask_PEGV2Async`, `PegInit_PEGV2Async`, task/status/process/params writers) | Ported, not yet wired into the save path | Engine smoke tests only; harness run pending. Ticket #6 |
-| Task actions (`uAxPEGActions 1.pas`) | `AxPegActionsEngine` (AxApprove, AxReject, AxForward, AxCheck, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall, bulk/auto approval, auto forward, transfer, escalation, SaveForm) | Ported; blocked on the form runtime, uAxAmend, uPublishToRMQ and uXSMTP seams; no endpoint calls the actions yet | Actions smoke tests only. Tickets #7-13 |
-| Amendments (`uAxAmend.pas`) | `AxAmend` (SaveAmend, AcceptAmend, DiscardAmend) | Ported, not run yet | None yet: build only; see "uAxAmend.pas - open items" |
-| Mail, RMQ and XML integrations | Pending | Pending | Tickets #7-13 |
+| PEG V2, grouped indexes, subtasks and parameters | `AxPegEngine` V2 routines; the actions' V2 task writers | Ported; next-task creation runs inside the actions; PEG start on save not wired (`StoreData.AxPeg` unassigned, B7, #20) | Live: next tasks created on PEG TEST. Ticket #6 |
+| Task actions (`uAxPEGActions 1.pas`, `uASBPegRestObj.pas`) | `AxPegActionsEngine` + `AsbPegRestEngine`, served by `SBPegRestController` (GetMetaData, AxApprove, AxReject, AxCheck, AxForward, AxReturn, AxSend, AxWithdraw, AxSkip, AxRecall) | Ported and served. Open: Forward on V2 (business decision), repeat actions on a finished task (undecided), returnable flag not enforced | Live: approve, bulk approve, reject, return (initiator, prior index, named level), send, withdraw, skip, recall pass; AxForward fails safely; AxCheck untested. Tickets #7-10 |
+| Session check (`uASBCommonObj.pas` ValidateSessionForMob) | `AsbCommonObj` on Axpert's logged-in users in Redis | Rebuilt, not ported (unit missing): no licence check, no password + seed logins, own error text | Live on every action call. |
+| Form runtime (TStructDef, TEval, TDbCall, TASBDataObj) | `Services/FormRuntime/` on ARM AxStructDef / AxParser / AxValidate + `StoreData` | Built on ARM, not the Pascal; `CheckForAccess` unchecked (#18); value formats and save JSON unverified (#19) | Live inside action runs. Tickets #17-19 |
+| Amendments (`uAxAmend.pas`) | `AxAmend` (SaveAmend, AcceptAmend, DiscardAmend) | Ported, not run; SaveAmend needs B7 | None yet. Tickets #11, #21 |
+| RabbitMQ (`uPublishToRMQ.pas`) | `PublishToRMQ` via ARM ARMPushToQueue | Transport ported; `axnotify` payload inferred (unit missing) | Not compared. Tickets #13, #22 |
+| Mail (`uXSMTP.pas`) | none | Not ported (unit missing): mail only logs and returns '' | None. Tickets #13, #22 |
+| Legacy route `ASBPegRest.dll/datasnap/rest/TASBPeg` | none | Not started | Ticket #25 |
 
 The complete method-level inventory will be expanded from the canonical Pascal modules as each migration slice is characterized. `uAxPEGActions 1.pas` remains the canonical action-module source until the UTF-8 duplicate is confirmed equivalent.
 
@@ -85,7 +91,7 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
-- **Not wired yet:** no endpoint calls the actions. `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
+- **Wiring:** the SBPegRest routes call the actions (see "uASBPegRestObj.pas" group 6). For PEG on save, `PegContext.AppName` and `PegContext.HostFormSession` must be set by the host before PEG on save can hand them to the actions.
 
 Intentional parity deviations (ADR 0007):
 
