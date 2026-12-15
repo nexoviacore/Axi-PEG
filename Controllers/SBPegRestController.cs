@@ -14,19 +14,19 @@ namespace AxPeg.Controllers
     [Route("api/v1/[controller]")]
     public class SBPegRestController : ControllerBase
     {
-        private readonly IAxPegService _pegService;
+        private readonly IAxPegEngine _peg;
         private readonly AsbPegRestEngine _rest;
 
-        public SBPegRestController(IAxPegService pegService, AsbPegRestEngine rest)
+        public SBPegRestController(IAxPegEngine peg, AsbPegRestEngine rest)
         {
-            _pegService = pegService;
+            _peg = peg;
             _rest = rest;
         }
 
         [HttpPost("CanInitiate")]
         public async Task<IActionResult> CanInitiate([FromBody] InitiateRequest request)
         {
-            bool canInitiate = await _pegService.CanInitiatePEGAsync(request.AppName, request.ProcessName, request.TaskName, request.IndexNo, request.KeyValue);
+            bool canInitiate = await _peg.CanInitiateAsync(request.AppName, request.ProcessName, request.TaskName, request.IndexNo, request.KeyValue);
             if (canInitiate)
             {
                 return Ok(ServiceResponse<bool>.Ok(true, "Can initiate PEG task."));
@@ -37,7 +37,7 @@ namespace AxPeg.Controllers
         [HttpGet("IsV2Process")]
         public async Task<IActionResult> IsV2Process([FromQuery] string appName, [FromQuery] string processName)
         {
-            bool isV2 = await _pegService.IsPEGV2ProcessAsync(appName, processName);
+            bool isV2 = await _peg.IsPEGV2ProcessAsync(appName, processName);
             return Ok(ServiceResponse<bool>.Ok(isV2, $"Checked process version. V2: {isV2}"));
         }
 

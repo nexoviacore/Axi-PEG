@@ -37,8 +37,7 @@ AxPeg/
 │   ├── Request/                        # Payload contracts (InitiateRequest)
 │   └── Response/                       # Standard response contract (ServiceResponse<T>)
 ├── Services/
-│   ├── Interfaces/                     # Service abstractions (IAxPegService, IAxPegEngine)
-│   ├── AxPegService.cs                 # Older partial port; still serves CanInitiate / IsV2Process
+│   ├── Interfaces/                     # Service abstractions (IAxPegEngine)
 │   ├── Storage/                        # StoreData: port of uStoredata 2.pas (TStoreData)
 │   ├── Peg/                            # AxPegEngine: port of uAxPEG 1.pas (TAxPEG)
 │   ├── Peg/Actions/                    # AxPegActionsEngine: port of uAxPEGActions 1.pas (TAxPEGActions)

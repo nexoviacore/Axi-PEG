@@ -20,7 +20,7 @@ All four Pascal modules are ported. AxPeg runs the PEG task actions end to end o
 Needed in `PegModulesPascal/` before the related parts can be finished or checked:
 
 - `uASBCommonObj.pas`: licence check, user + password + seed logins, legacy error text (B1)
-- `uStructDef.pas` (B2), the TEval / TProfitEval parser unit (B3): to confirm the ARM-based form runtime
+- The TEval / TProfitEval parser unit (B3): to confirm the ARM `AxParser`-based expression runtime. StructDef (B2) comes from ARM `AxStructDef`; `uStructDef.pas` is not needed
 - `uASBDataObj.pas`, `uDbCall.pas` (B4): `CheckForAccess`, exact load / validate / save order
 - `uPublishToRMQ.pas`, `uXSMTP.pas`, TPrintDocs (B6): notification payload and mail
 - `uMDMap.pas`, `Gen_id` (uDBManager): map definitions and id generation
@@ -37,7 +37,7 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 | Wire the PEG V2 engine into the save path | Ported, not wired | #6 |
 | Session check: licence check, password/seed logins, legacy error text | Rebuilt on Redis; parity deviations recorded | #16 |
 | Legacy `ASBPegRest.dll/datasnap/rest/TASBPeg` route alias for ARM | Not started | #25 |
-| Move CanInitiate / IsV2Process into `AxPegEngine`, remove `AxPegService` | Not started | #26 |
+| Move CanInitiate / IsV2Process into `AxPegEngine`, remove `AxPegService` | Done 2026-12-15 | #26 |
 | Fix `AxPegActionsEngineTests` compile errors | Open (tests are on hold during conversion) | #15 |
 | Update the stale summary table in conversion-matrix.md | Open | #27 |
 | Persistence slices: transaction lifecycle, sequence/history/outbound, grid/child/tree/image | Pending parity checks | #2, #3, #4 |

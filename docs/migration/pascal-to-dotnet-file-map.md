@@ -52,6 +52,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/AxPegEngine.Lookups.cs` | Read-only lookups (FillDynamicParams, GetReportingManager, ...) |
 | `Services/Peg/AxPegEngine.Records.cs` | Writes of workflow records (tasks, task status, process, task params) |
 | `Services/Peg/AxPegEngine.Status.cs` | Load-time state: IsPegTaskInitiated, GetProcessStatusNew, GetTaskPendingWithUsers, CreatePEGorAmendDataJSON, AddPEGConfigs, HasPegActiveTasks |
+| `Services/Peg/AxPegEngine.Routes.cs` | Entry points of the `CanInitiate` and `IsV2Process` routes (CanInitiatePEG, IsPEGV2Process on their own connection) |
 | `Services/Peg/AxPegEngine.Amendment.cs` | GetNextProcessAmendmentTask, SaveAmend, GetProcessStatusForAmend, GetAmendmentConfirmation, FetchAmendForLoadData, ConvertDataStringToJson; `IPegAmendmentStore` + `PendingPegAmendmentStore` (test-only) |
 | `Services/Peg/AxAmend.cs` | `uAxAmend.pas` TAxAmend: SaveAmend, AcceptAmend, DiscardAmend (implements `IPegAmendmentStore` and `IPegAmendRuntime`) |
 | `Services/Peg/AxAmend.Save.cs` | StoreFieldList, UpdateRowPositions, ParseDelRowsXML, EscapeCRLF, StoreParserList, StoreOtherLists, WriteStringList, PushDataIntoAxAmend |
@@ -163,4 +164,4 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 
 ## Earlier partial ports (before this migration)
 
-These were simplified versions of the Pascal (ADR 0003). `AxPegActionsService`, `FormPersistenceService` and `SBPegRestService` were removed on 2026-12-03 once the parity ports replaced them. Only `Services/AxPegService.cs` remains, because the controller's `CanInitiate` and `IsV2Process` routes still call it; it goes once those routes move to `AxPegEngine`.
+These were simplified versions of the Pascal (ADR 0003). `AxPegActionsService`, `FormPersistenceService` and `SBPegRestService` were removed on 2026-12-03 once the parity ports replaced them. The last one, `Services/AxPegService.cs`, was removed on 2026-12-15 (#26): the `CanInitiate` and `IsV2Process` routes now call `AxPegEngine` (`AxPegEngine.Routes.cs`).
