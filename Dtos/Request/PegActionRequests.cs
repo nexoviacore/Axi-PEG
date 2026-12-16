@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+
+namespace AxPeg.Dtos.Request
+{
+    // The PEG action routes take the ARM AxPut shape: ARMSessionId at the top level, next to the
+    // action object ({"ARMSessionId": "...", "axapprove": {...}}). axpapp, username, password,
+    // seed and s come from the ARM session, and status is set by the route, so none is listed.
+    // Field names are the legacy request keys the engine reads.
+
+    /// <summary>The fields of a workflow action ({"axapprove": {...}} and the other task actions).</summary>
+    public sealed class PegActionFields
+    {
+        [JsonPropertyName("trace")] public string? Trace { get; set; }
+        [JsonPropertyName("transid")] public string? TransId { get; set; }
+        [JsonPropertyName("taskid")] public string? TaskId { get; set; }
+        [JsonPropertyName("taskname")] public string? TaskName { get; set; }
+        [JsonPropertyName("processname")] public string? ProcessName { get; set; }
+        [JsonPropertyName("keyfield")] public string? KeyField { get; set; }
+        [JsonPropertyName("keyvalue")] public string? KeyValue { get; set; }
+        [JsonPropertyName("recordid")] public string? RecordId { get; set; }
+        [JsonPropertyName("statusreason")] public string? StatusReason { get; set; }
+        [JsonPropertyName("statustext")] public string? StatusText { get; set; }
+        [JsonPropertyName("nextleveltask")] public string? NextLevelTask { get; set; }
+        [JsonPropertyName("ispeg")] public string? IsPeg { get; set; }
+        [JsonPropertyName("isamendment")] public string? IsAmendment { get; set; }
+        [JsonPropertyName("returnto")] public string? ReturnTo { get; set; }
+        [JsonPropertyName("returnleveltask")] public string? ReturnLevelTask { get; set; }
+        [JsonPropertyName("sendtouser")] public string? SendToUser { get; set; }
+        [JsonPropertyName("sendtoactor")] public string? SendToActor { get; set; }
+        [JsonPropertyName("comments")] public string? Comments { get; set; }
+        [JsonPropertyName("bulkapprove")] public string? BulkApprove { get; set; }
+        [JsonPropertyName("userdata")] public JsonObject? UserData { get; set; }
+
+        /// <summary>Any other key the caller sends is passed to the engine unchanged.</summary>
+        [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+    }
+
+    /// <summary>The fields of GetMetaData ({"getmetadata": {...}}).</summary>
+    public sealed class PegMetaDataFields
+    {
+        [JsonPropertyName("trace")] public string? Trace { get; set; }
+        [JsonPropertyName("processname")] public string? ProcessName { get; set; }
+        [JsonPropertyName("taskname")] public string? TaskName { get; set; }
+
+        [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
+    }
+
+    public sealed class GetMetaDataRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("getmetadata")] public PegMetaDataFields? GetMetaData { get; set; }
+    }
+
+    public sealed class AxApproveRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axapprove")] public PegActionFields? AxApprove { get; set; }
+    }
+
+    public sealed class AxRejectRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axreject")] public PegActionFields? AxReject { get; set; }
+    }
+
+    public sealed class AxCheckRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axcheck")] public PegActionFields? AxCheck { get; set; }
+    }
+
+    public sealed class AxForwardRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axforward")] public PegActionFields? AxForward { get; set; }
+    }
+
+    public sealed class AxReturnRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axreturn")] public PegActionFields? AxReturn { get; set; }
+    }
+
+    public sealed class AxSendRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axsend")] public PegActionFields? AxSend { get; set; }
+    }
+
+    public sealed class AxWithdrawRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axwithdraw")] public PegActionFields? AxWithdraw { get; set; }
+    }
+
+    public sealed class AxSkipRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axskip")] public PegActionFields? AxSkip { get; set; }
+    }
+
+    public sealed class AxRecallRequest
+    {
+        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("axrecall")] public PegActionFields? AxRecall { get; set; }
+    }
+}

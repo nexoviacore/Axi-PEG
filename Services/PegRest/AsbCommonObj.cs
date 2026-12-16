@@ -34,21 +34,19 @@ namespace AxPeg.Services.PegRest
         }
 
         /// <summary>
-        /// Turns an ARM-style body ({"ARMSessionId":"...","processname":"...",...}) into the legacy
-        /// request {"&lt;serviceCall&gt;":{...}} the engine reads: the body's keys lowercased, plus
-        /// axpapp, username and password from the ARM session, and the session's globalvars and
-        /// uservars at the top level for the form runtime. Returns the error text instead when the
-        /// ARMSessionId is not a valid ARM session (the controller has checked it is not empty).
+        /// Builds the legacy request {"&lt;serviceCall&gt;":{...}} the engine reads from the action
+        /// fields (keys lowercased) plus axpapp, username and password from the ARM session, and the
+        /// session's globalvars and uservars at the top level for the form runtime. Returns the
+        /// error text instead when the ARMSessionId is not a valid ARM session.
         /// </summary>
-        public async Task<(JsonObject? Request, string Error)> FromArmRequestAsync(JsonObject body, string serviceCall)
+        public async Task<(JsonObject? Request, string Error)> FromArmRequestAsync(string armSessionId, JsonObject fields, string serviceCall)
         {
             var section = new JsonObject();
-            foreach (KeyValuePair<string, JsonNode?> pair in body)
+            foreach (KeyValuePair<string, JsonNode?> pair in fields)
             {
                 section[pair.Key.ToLowerInvariant()] = pair.Value?.DeepClone();
             }
 
-            string armSessionId = PegLegacy.JsonText(section[ArmSessionKey]).Trim();
             Dictionary<string, object>? vars = await ValidSessionVarsAsync(armSessionId);
             if (vars == null)
             {
@@ -64,6 +62,13 @@ namespace AxPeg.Services.PegRest
             AddVars(request, "globalvars", Var(vars, SESSION_DATA.GLOBALVARS));
             AddVars(request, "uservars", Var(vars, SESSION_DATA.USERVARS));
             return (request, string.Empty);
+        }
+
+        /// <inheritdoc />
+        public async Task<string?> SessionAppNameAsync(string armSessionId)
+        {
+            Dictionary<string, object>? vars = await ValidSessionVarsAsync(armSessionId);
+            return vars == null ? null : Var(vars, SESSION_DATA.APPNAME);
         }
 
         /// <summary>

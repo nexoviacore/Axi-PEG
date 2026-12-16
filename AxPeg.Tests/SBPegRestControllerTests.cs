@@ -42,7 +42,7 @@ namespace AxPeg.Tests
             var client = _factory.CreateClient();
             var request = new InitiateRequest
             {
-                AppName = "TestApp",
+                ARMSessionId = "ARM-TestApp-1",
                 ProcessName = "TestProcess",
                 TaskName = "TestTask",
                 IndexNo = "1",
@@ -69,7 +69,7 @@ namespace AxPeg.Tests
                 .ReturnsAsync(false);
 
             var client = _factory.CreateClient();
-            var request = new InitiateRequest { AppName = "TestApp" };
+            var request = new InitiateRequest { ARMSessionId = "ARM-TestApp-1" };
 
             // Act
             var response = await client.PostAsJsonAsync("/api/v1/SBPegRest/CanInitiate", request);
