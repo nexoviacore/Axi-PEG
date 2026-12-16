@@ -22,7 +22,7 @@
     ARMCommon and AxExtend come from the same checkout so every ARM library shares one copy.
   -->
   <PropertyGroup>
-    <ArmRoot Condition="'$(ArmRoot)' == ''">$(MSBuildThisFileDirectory)..\..\Arm\ARM-11.4\</ArmRoot>
+    <ArmRoot Condition="'$(ArmRoot)' == ''">$(MSBuildThisFileDirectory)..\</ArmRoot>
   </PropertyGroup>
 
   <ItemGroup>

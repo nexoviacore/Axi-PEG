@@ -38,8 +38,9 @@ $db = ($cfg.appconnections.$App.dbuser -split '\\')[-1]
 $cliArgs = @("-h", $redis.host, "-p", $redis.port)
 $redisPwd = Unprotect-AxPwd $redis.pwd
 if ($redisPwd) { $cliArgs += @("-a", $redisPwd) }
-$armSessionId = (& $RedisCli @cliArgs --raw HGET "$App~$db-axloggedUser-ARM" $User | Out-String).Trim()
-if (-not $armSessionId) { throw "No ARM session for '$User' in $App. Log the user in first." }
-$token = (& $RedisCli @cliArgs --raw HGET $armSessionId ARMTOKEN | Out-String).Trim()
-if (-not $token) { throw "ARM session $armSessionId has expired or holds no token. Log the user in again." }
+# The installed redis-cli prints nothing for --raw when piped, so read --csv ("value") and drop the quotes.
+$armSessionId = (& $RedisCli @cliArgs --csv HGET "$App~$db-axloggedUser-ARM" $User | Out-String).Trim().Trim('"')
+if (-not $armSessionId -or $armSessionId -eq "NIL") { throw "No ARM session for '$User' in $App. Log the user in first." }
+$token = (& $RedisCli @cliArgs --csv HGET $armSessionId ARMTOKEN | Out-String).Trim().Trim('"')
+if (-not $token -or $token -eq "NIL") { throw "ARM session $armSessionId has expired or holds no token. Log the user in again." }
 [pscustomobject]@{ ARMSessionId = $armSessionId; armToken = $token }

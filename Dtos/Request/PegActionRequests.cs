@@ -48,63 +48,63 @@ namespace AxPeg.Dtos.Request
         [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
     }
 
-    public sealed class GetMetaDataRequest
+    /// <summary>
+    /// The top-level keys every PEG route takes, as ARM's AxPut: the ARM session and Trace
+    /// (true answers a "trace" URL to an HTML log of the request's SQL, as ARM's APIs do).
+    /// </summary>
+    public abstract class PegArmRequest
     {
         [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
+        [JsonPropertyName("Trace")] public bool Trace { get; set; }
+    }
+
+    public sealed class GetMetaDataRequest : PegArmRequest
+    {
         [JsonPropertyName("getmetadata")] public PegMetaDataFields? GetMetaData { get; set; }
     }
 
-    public sealed class AxApproveRequest
+    public sealed class AxApproveRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axapprove")] public PegActionFields? AxApprove { get; set; }
     }
 
-    public sealed class AxRejectRequest
+    public sealed class AxRejectRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axreject")] public PegActionFields? AxReject { get; set; }
     }
 
-    public sealed class AxCheckRequest
+    public sealed class AxCheckRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axcheck")] public PegActionFields? AxCheck { get; set; }
     }
 
-    public sealed class AxForwardRequest
+    public sealed class AxForwardRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axforward")] public PegActionFields? AxForward { get; set; }
     }
 
-    public sealed class AxReturnRequest
+    public sealed class AxReturnRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axreturn")] public PegActionFields? AxReturn { get; set; }
     }
 
-    public sealed class AxSendRequest
+    public sealed class AxSendRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axsend")] public PegActionFields? AxSend { get; set; }
     }
 
-    public sealed class AxWithdrawRequest
+    public sealed class AxWithdrawRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axwithdraw")] public PegActionFields? AxWithdraw { get; set; }
     }
 
-    public sealed class AxSkipRequest
+    public sealed class AxSkipRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axskip")] public PegActionFields? AxSkip { get; set; }
     }
 
-    public sealed class AxRecallRequest
+    public sealed class AxRecallRequest : PegArmRequest
     {
-        [JsonPropertyName("ARMSessionId")] public string? ARMSessionId { get; set; }
         [JsonPropertyName("axrecall")] public PegActionFields? AxRecall { get; set; }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using ARMCommon.Interface;
 using AxExtend.Interface;
 using AxPeg.Repositories.Interfaces;
 using AxPeg.Exceptions;
@@ -12,10 +13,12 @@ namespace AxPeg.Repositories
     public class StoreDataRepository : IStoreDataRepository
     {
         private readonly IAxExtend _axExtend;
+        private readonly IARMLogTraceService _trace;
 
-        public StoreDataRepository(IAxExtend axExtend)
+        public StoreDataRepository(IAxExtend axExtend, IARMLogTraceService trace)
         {
             _axExtend = axExtend;
+            _trace = trace;
         }
 
         public async Task<bool> OpenConnectionAsync(string appName)
@@ -52,10 +55,18 @@ namespace AxPeg.Repositories
                     throw new DatabaseException("Database connector is not available. Ensure connection is opened.");
                 }
 
+                _trace.LogSqlExecution(sql);
+                DateTime started = DateTime.Now;
                 var result = await db.ExecuteSQLAsync(sql);
                 if (!string.IsNullOrEmpty(result.error))
                 {
+                    _trace.LogError(result.error);
                     throw new DatabaseException($"Database query execution failed: {result.error}");
+                }
+
+                if (result.data != null)
+                {
+                    _trace.LogDataTable(result.data, started, DateTime.Now);
                 }
 
                 return result.data;
@@ -76,12 +87,16 @@ namespace AxPeg.Repositories
                     throw new DatabaseException("Database connector is not available. Ensure connection is opened.");
                 }
 
+                _trace.LogSqlExecution(sql);
+                DateTime started = DateTime.Now;
                 var result = await db.ExecuteNonQueryAsync(sql);
                 if (!string.IsNullOrEmpty(result.error))
                 {
+                    _trace.LogError(result.error);
                     throw new DatabaseException($"Database non-query execution failed: {result.error}");
                 }
 
+                _trace.LogResultInfo(result.count, started, DateTime.Now);
                 return result.count;
             }
             catch (Exception ex) when (!(ex is DatabaseException))

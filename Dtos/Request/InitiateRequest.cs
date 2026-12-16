@@ -9,5 +9,7 @@ namespace AxPeg.Dtos.Request
         public string TaskName { get; set; } = string.Empty;
         public string IndexNo { get; set; } = string.Empty;
         public string KeyValue { get; set; } = string.Empty;
+        /// <summary>As ARM's APIs: true answers a "trace" URL to an HTML log of the request.</summary>
+        public bool Trace { get; set; }
     }
 }

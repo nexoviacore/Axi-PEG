@@ -7,6 +7,202 @@
   },
   "item": [
     {
+      "name": "0. Session (AxAuth Signin + ARM SaveData)",
+      "description": "Sign in as one user (sets ARMSessionId and armToken in the environment), then optionally create a PEG record with SaveData. Needs AxAuth on authUrl and ARM_APIs on armApiUrl. Put each user's plain password in pwd_<user> in your local environment only.",
+      "item": [
+        {
+          "name": "AxAuth Signin - salmansheriff001",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'salmansheriff001');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"salmansheriff001\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "AxAuth Signin - salmansheriff9944",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'salmansheriff9944');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"salmansheriff9944\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "AxAuth Signin - admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'admin');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"admin\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "ARM SaveData - create PEG record (pthy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('SaveData succeeded', () => pm.expect(body.success).to.eql(true));",
+                  "if (body.data && body.data.recordid) { pm.environment.set('recordid', String(body.data.recordid)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{armApiUrl}}/api/v1/SaveData",
+            "description": "ARM_APIs SaveData forwards to the legacy ASBTStructRest savedata, which runs PEG after the save (creates axactivetasks / axactivetaskstatus). ARM AxPut does not run PEG.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"TransId\": \"{{transid}}\",\n  \"RecordId\": \"0\",\n  \"Trace\": true,\n  \"RecData\": [\n    {\n      \"axp_recid1\": [\n        {\n          \"rowno\": \"001\",\n          \"text\": \"0\",\n          \"columns\": {\n            \"{{keyfield}}\": \"{{savedata_keyvalue}}\"\n          }\n        }\n      ]\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "1. Validation (no database)",
       "description": "Request validation that answers before any database work. Needs the bearer token and, except for missing ARMSessionId, a live ARM session.",
       "item": [

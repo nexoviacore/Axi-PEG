@@ -20,6 +20,8 @@ builder.Host.UseSerilog();
 // Add services to the container.
 builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
 builder.Services.AddScoped<IAxExtend, AxExtend.AxExtend>();
+// One ARM trace log per request (ARM's ARMLogTraceService): the routes enable it when the request sends Trace.
+builder.Services.AddScoped<ARMCommon.Interface.IARMLogTraceService, ARMCommon.Helpers.ARMLogTraceService>();
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
 builder.Services.AddScoped<AxPeg.Repositories.Interfaces.IStoreDataRepository, AxPeg.Repositories.StoreDataRepository>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegService, AxPeg.Services.AxPegService>();
