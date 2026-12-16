@@ -73,18 +73,24 @@ File-level detail: `docs/migration/pascal-to-dotnet-file-map.md`.
 
 ## API Reference
 
-All endpoints are versioned under `/api/v1/SBPegRest` and return standardized `ServiceResponse<T>` payloads.
+All endpoints are versioned under `/api/v1/SBPegRest` and need the AxAuth bearer token (`Authorization: Bearer <token>`), checked as ARM's AxPut does.
 
-### Endpoints Overview
+The PEG action routes (`GetMetaData`, `AxApprove`, `AxReject`, `AxCheck`, `AxForward`, `AxReturn`, `AxSend`, `AxWithdraw`, `AxSkip`, `AxRecall`) take an ARM-style body, like ARM's AxGet / AxPut, and answer the legacy JSON with HTTP 200 (errors in the body):
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/SBPegRest/CanInitiate` | Evaluates if a workflow task can be initiated |
-| `POST` | `/api/v1/SBPegRest/Approve` | Approves an active task |
-| `POST` | `/api/v1/SBPegRest/Reject` | Rejects an active task |
-| `POST` | `/api/v1/SBPegRest/Forward` | Forwards a task to another user |
-| `POST` | `/api/v1/SBPegRest/Return` | Returns a task to the prior step |
-| `GET`  | `/api/v1/SBPegRest/IsV2Process` | Checks if a process definition is PEGV2 |
+```json
+{
+  "ARMSessionId": "<from the AxAuth login>",
+  "transid": "pthy",
+  "taskid": "100000000024449",
+  "taskname": "Approver2 - PEG Test Form",
+  "processname": "PEG TEST",
+  "keyfield": "status",
+  "keyvalue": "...",
+  "status": "approved"
+}
+```
+
+The app, user and password come from the ARM session. `CanInitiate` and `IsV2Process` answer `ServiceResponse<T>`.
 
 ### Request & Response Examples
 

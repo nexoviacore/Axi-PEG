@@ -1,126 +1,136 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using ARMCommon.Interface;
 using AxExtend.Interface;
 using AxPeg.Services.Peg;
 using AxPeg.Services.Peg.Actions;
 using Serilog;
+using static ARMCommon.Helpers.Constants;
 
 namespace AxPeg.Services.PegRest
 {
     /// <summary>
     /// TASBCommonObj (uASBCommonObj) as far as the PEG REST calls use it: ValidateSessionForMob.
-    /// The Pascal unit is not in the sources, so this is rebuilt from the session Axpert keeps in
-    /// Redis, not ported line by line. At login Axpert writes the hash
-    /// "&lt;schema&gt;-axloggedUser" (ARMCommon Constants.AXLOGGEDUSER), one field per user, holding
-    /// "&lt;user&gt;♦&lt;Axpert session id&gt;♣&lt;flags&gt;"; logging out removes the field. The request is
-    /// valid when its "s" is the session id Axpert holds for its user. Intentional parity
-    /// deviations (recorded in conversion-matrix.md): licCheck is not evaluated, a request
-    /// without "s" is refused (user/password/seed logins are not checked), and the error text is ours.
+    /// The Pascal unit is not in the sources, so this uses ARM's own session check, exactly as
+    /// ARM's AxPut does: Utils.ValidateSession(ARMSessionId) (through IAxExtend), then the
+    /// session values AxAuth stored at login (APPNAME, USERNAME, PASSWORD, GLOBALVARS, USERVARS).
+    /// The bearer token is checked by the same JWT setup as ARM (Program.cs, [Authorize]).
+    /// Intentional parity deviations (recorded in conversion-matrix.md): the request names the
+    /// ARMSessionId instead of axpapp / username / password / seed / s (those come from the
+    /// session), licCheck is not evaluated, and auth failures answer as AxPut does.
     /// </summary>
     public sealed class AsbCommonObj : IAsbSession
     {
-        /// <summary>ARMCommon Constants.AXLOGGEDUSER: the suffix of Axpert's logged-in-user hash.</summary>
-        private const string LoggedUserKey = "axloggedUser";
-
-        private const char SessionStart = '♦'; // ♦
-        private const char SessionEnd = '♣';   // ♣
-
-        internal const string InvalidSessionMessage = "Session authentication failed. Please login again.";
+        internal const string InvalidSessionMessage = "SessionId is not valid";
+        /// <summary>The section key that carries the ARMSessionId to <see cref="ValidateSessionForMobAsync"/>.</summary>
+        internal const string ArmSessionKey = "armsessionid";
 
         private readonly IAxExtend _axExtend;
-        private readonly IAppSettingsHelper _appSettings;
 
-        public AsbCommonObj(IAxExtend axExtend, IAppSettingsHelper appSettings)
+        public AsbCommonObj(IAxExtend axExtend)
         {
             _axExtend = axExtend;
-            _appSettings = appSettings;
         }
 
         /// <summary>
-        /// ASBCommonObj.licCheck := licCheck; ValidateSessionForMob: '' when the request's session
-        /// is the user's live Axpert session, otherwise '{"error":"&lt;message&gt;"}'.
+        /// Turns an ARM-style body ({"ARMSessionId":"...","processname":"...",...}) into the legacy
+        /// request {"&lt;serviceCall&gt;":{...}} the engine reads: the body's keys lowercased, plus
+        /// axpapp, username and password from the ARM session, and the session's globalvars and
+        /// uservars at the top level for the form runtime. Returns the error text instead when the
+        /// ARMSessionId is not a valid ARM session (the controller has checked it is not empty).
+        /// </summary>
+        public async Task<(JsonObject? Request, string Error)> FromArmRequestAsync(JsonObject body, string serviceCall)
+        {
+            var section = new JsonObject();
+            foreach (KeyValuePair<string, JsonNode?> pair in body)
+            {
+                section[pair.Key.ToLowerInvariant()] = pair.Value?.DeepClone();
+            }
+
+            string armSessionId = PegLegacy.JsonText(section[ArmSessionKey]).Trim();
+            Dictionary<string, object>? vars = await ValidSessionVarsAsync(armSessionId);
+            if (vars == null)
+            {
+                return (null, InvalidSessionMessage);
+            }
+
+            section["axpapp"] = Var(vars, SESSION_DATA.APPNAME);
+            section["username"] = Var(vars, SESSION_DATA.USERNAME);
+            section["password"] = Var(vars, SESSION_DATA.PASSWORD);
+            section[ArmSessionKey] = armSessionId;
+
+            var request = new JsonObject { [serviceCall] = section };
+            AddVars(request, "globalvars", Var(vars, SESSION_DATA.GLOBALVARS));
+            AddVars(request, "uservars", Var(vars, SESSION_DATA.USERVARS));
+            return (request, string.Empty);
+        }
+
+        /// <summary>
+        /// ASBCommonObj.licCheck := licCheck; ValidateSessionForMob: '' while the request's
+        /// ARMSessionId is a live ARM session (ARM Utils.ValidateSession), otherwise
+        /// '{"error":"&lt;message&gt;"}'.
         /// </summary>
         public async Task<string> ValidateSessionForMobAsync(PegRestContext context, bool licCheck)
         {
             PegActionsContext ctx = context.Actions;
-            JsonObject? call = ServiceCallSection(ctx.Request);
-            string userName = ctx.UserName != string.Empty ? ctx.UserName : PegLegacy.JsonText(call?["username"]).Trim();
-            string sessionId = PegLegacy.JsonText(call?["s"]).Trim();
-            string appName = ctx.AppName != string.Empty ? ctx.AppName : PegLegacy.JsonText(call?["axpapp"]).Trim();
-
-            if (sessionId == string.Empty)
+            string armSessionId = string.Empty;
+            foreach (var pair in ctx.Request)
             {
-                Log.Debug("ValidateSessionForMob: no session id (s) in the {ServiceName} request", ctx.ServiceName);
+                if (pair.Value is JsonObject section && section.ContainsKey(ArmSessionKey))
+                {
+                    armSessionId = PegLegacy.JsonText(section[ArmSessionKey]).Trim();
+                    break;
+                }
+            }
+
+            if (armSessionId == string.Empty || await ValidSessionVarsAsync(armSessionId) == null)
+            {
+                Log.Debug("ValidateSessionForMob: no live ARM session for the {ServiceName} request", ctx.ServiceName);
                 return Error(InvalidSessionMessage);
             }
 
-            string schema = _appSettings.GetDBConfigurations(appName)["DBUser"];
-            string key = schema + "-" + LoggedUserKey;
+            Log.Debug("ValidateSessionForMob: session valid for {UserName} (licCheck {LicCheck} not evaluated)", ctx.UserName, licCheck);
+            return string.Empty;
+        }
 
-            string? entry;
-            if (!await _axExtend.OpenRedisConnectionAsync(appName))
-            {
-                return Error("Unable to connect to Redis to validate the session.");
-            }
-
+        /// <summary>
+        /// ARM AxPut: _common.ValidateSession(ARMSessionId), then _common._sessionVars (null when not valid).
+        /// </summary>
+        private async Task<Dictionary<string, object>?> ValidSessionVarsAsync(string armSessionId)
+        {
             try
             {
-                entry = await (await _axExtend.GetRedis()).HashGetAsync(key, userName);
+                return await _axExtend.ValidateSession(armSessionId) ? await _axExtend.GetSessionData(armSessionId) : null;
             }
             finally
             {
                 await _axExtend.CloseRedisConnectionAsync();
             }
-
-            string? loggedSessionId = LoggedSessionId(entry);
-            if (loggedSessionId == null || !string.Equals(loggedSessionId, sessionId, StringComparison.Ordinal))
-            {
-                Log.Debug("ValidateSessionForMob: {UserName} has no live Axpert session matching the request ({State})",
-                    userName, loggedSessionId == null ? "not logged in" : "different session");
-                return Error(InvalidSessionMessage);
-            }
-
-            Log.Debug("ValidateSessionForMob: session valid for {UserName} (licCheck {LicCheck} not evaluated)", userName, licCheck);
-            return string.Empty;
         }
 
-        /// <summary>
-        /// The Axpert session id in an axloggedUser value. The value is a .NET BinaryFormatter
-        /// string record; the text between ♦ and ♣ is read straight from the bytes, so the
-        /// unsafe BinaryFormatter (ARMCommon HashGetBinaryAsync) is not needed.
-        /// </summary>
-        internal static string? LoggedSessionId(string? entry)
+        private static string Var(Dictionary<string, object> vars, SESSION_DATA name) =>
+            vars.TryGetValue(name.ToString(), out object? value) ? value?.ToString() ?? string.Empty : string.Empty;
+
+        /// <summary>The session's GLOBALVARS / USERVARS JSON as the request section ArmAxpertRuntime reads.</summary>
+        private static void AddVars(JsonObject request, string section, string json)
         {
-            if (string.IsNullOrEmpty(entry))
+            if (json == string.Empty)
             {
-                return null;
+                return;
             }
 
-            int start = entry.IndexOf(SessionStart);
-            int end = start < 0 ? -1 : entry.IndexOf(SessionEnd, start + 1);
-            if (start < 0 || end < 0)
+            try
             {
-                return null;
-            }
-
-            string id = entry.Substring(start + 1, end - start - 1);
-            return id == string.Empty ? null : id;
-        }
-
-        /// <summary>The service-call section of the request ({"axapprove": {...}}): the object that names the user.</summary>
-        private static JsonObject? ServiceCallSection(JsonObject request)
-        {
-            foreach (var pair in request)
-            {
-                if (pair.Value is JsonObject section && section.ContainsKey("username"))
+                if (JsonNode.Parse(json) is JsonObject vars)
                 {
-                    return section;
+                    request[section] = vars;
                 }
             }
-
-            return null;
+            catch (System.Text.Json.JsonException)
+            {
+                Log.Debug("The ARM session's {Section} is not a JSON object; it is ignored.", section);
+            }
         }
 
         private static string Error(string message) => "{\"error\":\"" + message + "\"}";

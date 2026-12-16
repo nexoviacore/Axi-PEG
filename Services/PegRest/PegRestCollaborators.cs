@@ -55,6 +55,13 @@ namespace AxPeg.Services.PegRest
         /// otherwise '{"error":"&lt;message&gt;"}'.
         /// </summary>
         Task<string> ValidateSessionForMobAsync(PegRestContext context, bool licCheck);
+
+        /// <summary>
+        /// The ARM-style body ({"ARMSessionId":...,...}) as the legacy {"&lt;serviceCall&gt;":{...}}
+        /// request, filled from the ARM session; or the error text when the session is not valid.
+        /// </summary>
+        Task<(System.Text.Json.Nodes.JsonObject? Request, string Error)> FromArmRequestAsync(
+            System.Text.Json.Nodes.JsonObject body, string serviceCall);
     }
 
     /// <summary>

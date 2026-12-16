@@ -1,16 +1,16 @@
 <#
 .SYNOPSIS
-Prints a logged-in Axpert user's session id (the `s` value AxPeg requests need).
+Prints a logged-in user's ARM session: the ARMSessionId and the AxAuth bearer token AxPeg requests need.
 
 .DESCRIPTION
-Reads the app's Redis host, port and password from AppSettings.ini, then reads the
-user's entry in the Redis hash "<app>~<db>-axloggedUser". Its value looks like
-"<user>♦<sessionid>♣limited"; this prints only the session id, never the password.
-The user must be logged in to Axpert; the id changes on every login.
+Reads the app's Redis host, port and password from AppSettings.ini, then the user's entry in
+the Redis hash "<app>~<db>-axloggedUser-ARM" (written by AxAuth at login: the ARMSessionId),
+then the ARMTOKEN field of that session's hash. The user must be logged in through AxAuth
+(Axpert web does this); both values change on every login. Prints the token: keep it private.
 
 .EXAMPLE
-.\Get-AxSessionId.ps1 salmansheriff9944
-.\Get-AxSessionId.ps1 admin -App devpgbase114
+.\Get-ArmSession.ps1 salmansheriff9944
+.\Get-ArmSession.ps1 admin -App devpgbase114
 #>
 param(
     [Parameter(Mandatory = $true)][string]$User,
@@ -38,9 +38,8 @@ $db = ($cfg.appconnections.$App.dbuser -split '\\')[-1]
 $cliArgs = @("-h", $redis.host, "-p", $redis.port)
 $redisPwd = Unprotect-AxPwd $redis.pwd
 if ($redisPwd) { $cliArgs += @("-a", $redisPwd) }
-$raw = & $RedisCli @cliArgs --csv HGET "$App~$db-axloggedUser" $User
-
-# --csv prints ♦ and ♣ as their UTF-8 bytes \xe2\x99\xa6 and \xe2\x99\xa3.
-$m = [regex]::Match("$raw", '\\xe2\\x99\\xa6(.+?)\\xe2\\x99\\xa3')
-if (-not $m.Success) { throw "No Axpert session for '$User' in $App. Log the user in to Axpert first." }
-$m.Groups[1].Value
+$armSessionId = (& $RedisCli @cliArgs --raw HGET "$App~$db-axloggedUser-ARM" $User | Out-String).Trim()
+if (-not $armSessionId) { throw "No ARM session for '$User' in $App. Log the user in first." }
+$token = (& $RedisCli @cliArgs --raw HGET $armSessionId ARMTOKEN | Out-String).Trim()
+if (-not $token) { throw "ARM session $armSessionId has expired or holds no token. Log the user in again." }
+[pscustomobject]@{ ARMSessionId = $armSessionId; armToken = $token }
