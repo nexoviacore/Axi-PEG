@@ -17,11 +17,11 @@ namespace AxPeg.Services.Peg
     /// </summary>
     public abstract class PegSqlBase
     {
-        protected readonly IStoreDataRepository _db;
+        protected readonly IAxPegRepository _db;
         protected readonly IAxRuntime _runtime;
         private string _dbType = string.Empty;
 
-        protected PegSqlBase(IStoreDataRepository db, IAxRuntime runtime)
+        protected PegSqlBase(IAxPegRepository db, IAxRuntime runtime)
         {
             _db = db;
             _runtime = runtime;

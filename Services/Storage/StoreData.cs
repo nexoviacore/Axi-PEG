@@ -19,7 +19,7 @@ namespace AxPeg.Services.Storage
     /// </summary>
     public sealed partial class StoreData : PegSqlBase
     {
-        public StoreData(IStoreDataRepository db, IAxRuntime runtime, StructDef structDef, string transId,
+        public StoreData(IAxPegRepository db, IAxRuntime runtime, StructDef structDef, string transId,
             StoreDataSettings? settings = null, IStoreDataMDMap? mdMap = null)
             : base(db, runtime)
         {

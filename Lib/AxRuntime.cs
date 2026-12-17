@@ -21,11 +21,11 @@ namespace AxPeg.Lib
     /// </summary>
     public sealed class AxRuntime : IAxRuntime
     {
-        private readonly IStoreDataRepository _repository;
+        private readonly IAxPegRepository _repository;
         private readonly string? _genIdSql;
         private readonly int _siteNo;
 
-        public AxRuntime(IStoreDataRepository repository, IConfiguration configuration)
+        public AxRuntime(IAxPegRepository repository, IConfiguration configuration)
         {
             _repository = repository;
             _genIdSql = configuration["AxPeg:GenIdSql"];

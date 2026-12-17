@@ -19,7 +19,7 @@ namespace AxPeg.Services.Peg.Actions
         private readonly IPegActionsMessaging _messaging;
         private readonly IPegAmendRuntime _amend;
 
-        public AxPegActionsEngine(IStoreDataRepository db, IAxRuntime runtime, IPegFormRuntime forms,
+        public AxPegActionsEngine(IAxPegRepository db, IAxRuntime runtime, IPegFormRuntime forms,
             IPegActionsMessaging messaging, IPegAmendRuntime amend)
             : base(db, runtime)
         {

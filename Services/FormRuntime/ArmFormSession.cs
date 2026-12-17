@@ -33,10 +33,10 @@ namespace AxPeg.Services.FormRuntime
         private readonly AxParser _parser;
         private readonly Validate _validate;
         private readonly StoreData _store;
-        private readonly IStoreDataRepository _db;
+        private readonly IAxPegRepository _db;
         private bool _loaded;
 
-        public ArmFormSession(string transId, ArmStructDef arm, AxParser parser, Validate validate, StoreData store, IStoreDataRepository db)
+        public ArmFormSession(string transId, ArmStructDef arm, AxParser parser, Validate validate, StoreData store, IAxPegRepository db)
         {
             TransId = transId;
             _arm = arm;

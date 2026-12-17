@@ -26,7 +26,7 @@ namespace AxPeg.Services.Peg
 
         private const string Table = "AxAmend";
 
-        public AxAmend(IStoreDataRepository db, IAxRuntime runtime)
+        public AxAmend(IAxPegRepository db, IAxRuntime runtime)
             : base(db, runtime)
         {
         }

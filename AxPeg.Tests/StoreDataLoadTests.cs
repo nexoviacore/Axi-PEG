@@ -15,7 +15,7 @@ namespace AxPeg.Tests
     public class StoreDataLoadTests
     {
         private readonly List<string> _queries = new();
-        private readonly Mock<IStoreDataRepository> _db = new();
+        private readonly Mock<IAxPegRepository> _db = new();
         private readonly Dictionary<string, DataTable> _tables = new();
 
         /// <summary>

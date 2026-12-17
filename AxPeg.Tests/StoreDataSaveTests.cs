@@ -15,7 +15,7 @@ namespace AxPeg.Tests
     public class StoreDataSaveTests
     {
         private readonly List<string> _sql = new();
-        private readonly Mock<IStoreDataRepository> _db = new();
+        private readonly Mock<IAxPegRepository> _db = new();
         private readonly Dictionary<string, Func<DataTable>> _tables = new();
         private int _nextId = 1001;
 

@@ -10,12 +10,12 @@ using Serilog;
 
 namespace AxPeg.Repositories
 {
-    public class StoreDataRepository : IStoreDataRepository
+    public class AxPegRepository : IAxPegRepository
     {
         private readonly IAxExtend _axExtend;
         private readonly IARMLogTraceService _trace;
 
-        public StoreDataRepository(IAxExtend axExtend, IARMLogTraceService trace)
+        public AxPegRepository(IAxExtend axExtend, IARMLogTraceService trace)
         {
             _axExtend = axExtend;
             _trace = trace;

@@ -31,7 +31,7 @@ namespace AxPeg.Tests
 
         private AxPegEngine CreateEngine(string dbType = "postgre")
         {
-            var db = new Mock<IStoreDataRepository>();
+            var db = new Mock<IAxPegRepository>();
             db.Setup(d => d.GetDbTypeAsync()).ReturnsAsync(dbType);
             db.Setup(d => d.ExecuteQueryAsync(It.IsAny<string>()))
                 .ReturnsAsync((string sql) => _respond(sql) ?? new DataTable());
@@ -290,7 +290,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task SaveAmend_RaisesAndResetsFlags_WhenAmendmentStoreIsNotMigrated()
         {
-            var engine = new AxPegEngine(Mock.Of<IStoreDataRepository>(), Mock.Of<IAxRuntime>(), Mock.Of<IPegTaskActions>(),
+            var engine = new AxPegEngine(Mock.Of<IAxPegRepository>(), Mock.Of<IAxRuntime>(), Mock.Of<IPegTaskActions>(),
                 Mock.Of<IPegNotificationPublisher>(), new PendingPegAmendmentStore());
             PegContext ctx = Context();
             ctx.IsPegAttached = true;

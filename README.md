@@ -46,7 +46,7 @@ AxPeg/
 │   └── FormRuntime/                    # Form runtime on ARM's AxStructDef / AxParser / AxValidate
 ├── Repositories/
 │   ├── Interfaces/                     # Data access abstractions
-│   └── StoreDataRepository.cs          # Database operations, sequence generation, change history
+│   └── AxPegRepository.cs          # Database operations, sequence generation, change history
 ├── Lib/
 │   ├── Interfaces/                     # Infrastructure service abstractions
 │   ├── RedisCacheService.cs            # Redis cache integration

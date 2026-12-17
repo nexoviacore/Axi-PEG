@@ -23,7 +23,7 @@ builder.Services.AddScoped<IAxExtend, AxExtend.AxExtend>();
 // One ARM trace log per request (ARM's ARMLogTraceService): the routes enable it when the request sends Trace.
 builder.Services.AddScoped<ARMCommon.Interface.IARMLogTraceService, ARMCommon.Helpers.ARMLogTraceService>();
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
-builder.Services.AddScoped<AxPeg.Repositories.Interfaces.IStoreDataRepository, AxPeg.Repositories.StoreDataRepository>();
+builder.Services.AddScoped<AxPeg.Repositories.Interfaces.IAxPegRepository, AxPeg.Repositories.AxPegRepository>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegService, AxPeg.Services.AxPegService>();
 builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>();
 // Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported StoreData.

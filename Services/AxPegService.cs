@@ -10,10 +10,10 @@ namespace AxPeg.Services
 {
     public class AxPegService : IAxPegService
     {
-        private readonly IStoreDataRepository _dbRepo;
+        private readonly IAxPegRepository _dbRepo;
         private readonly IRedisCacheService _cache;
 
-        public AxPegService(IStoreDataRepository dbRepo, IRedisCacheService cache)
+        public AxPegService(IAxPegRepository dbRepo, IRedisCacheService cache)
         {
             _dbRepo = dbRepo;
             _cache = cache;

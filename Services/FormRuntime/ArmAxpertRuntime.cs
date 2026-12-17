@@ -34,7 +34,7 @@ namespace AxPeg.Services.FormRuntime
             Trace = trace;
         }
 
-        /// <summary>The request's ARM trace log (scoped), shared with the controller and StoreDataRepository.</summary>
+        /// <summary>The request's ARM trace log (scoped), shared with the controller and AxPegRepository.</summary>
         public IARMLogTraceService Trace { get; }
 
         /// <summary>

@@ -16,7 +16,7 @@ namespace AxPeg.Tests
     public class StoreDataDeleteTests
     {
         private readonly List<string> _sql = new();
-        private readonly Mock<IStoreDataRepository> _db = new();
+        private readonly Mock<IAxPegRepository> _db = new();
         private readonly Dictionary<string, Func<DataTable>?> _tables = new();
 
         /// <summary>A leave form: frame 1 (leave: docno, remarks, amount) and frame 2 (grid leavedays: days).</summary>

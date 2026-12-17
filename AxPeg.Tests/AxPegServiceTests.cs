@@ -12,7 +12,7 @@ public class AxPegServiceTests
     [Fact]
     public async Task CanInitiatePEGAsync_commits_same_index_check_as_one_transaction()
     {
-        var repository = new Mock<IStoreDataRepository>();
+        var repository = new Mock<IAxPegRepository>();
         var cache = new Mock<IRedisCacheService>();
         repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
         repository.Setup(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(new DataTable());
@@ -35,7 +35,7 @@ public class AxPegServiceTests
         missingTasks.Columns.Add("indexno");
         missingTasks.Rows.Add("Peer", "Approval", "1");
 
-        var repository = new Mock<IStoreDataRepository>();
+        var repository = new Mock<IAxPegRepository>();
         var cache = new Mock<IRedisCacheService>();
         repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
         repository.SetupSequence(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(missingTasks);
@@ -57,7 +57,7 @@ public class AxPegServiceTests
         databaseTime.Columns.Add("current_timestamp", typeof(DateTime));
         databaseTime.Rows.Add(new DateTime(2026, 9, 7, 12, 30, 45));
 
-        var repository = new Mock<IStoreDataRepository>();
+        var repository = new Mock<IAxPegRepository>();
         var cache = new Mock<IRedisCacheService>();
         repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
         repository.SetupSequence(x => x.ExecuteQueryAsync(It.IsAny<string>()))
@@ -78,7 +78,7 @@ public class AxPegServiceTests
         definition.Columns.Add("DataFields");
         definition.Rows.Add("Comments~LargeText,Verified~checkbox");
 
-        var repository = new Mock<IStoreDataRepository>();
+        var repository = new Mock<IAxPegRepository>();
         var cache = new Mock<IRedisCacheService>();
         repository.Setup(x => x.OpenConnectionAsync("app")).ReturnsAsync(true);
         repository.Setup(x => x.ExecuteQueryAsync(It.IsAny<string>())).ReturnsAsync(definition);

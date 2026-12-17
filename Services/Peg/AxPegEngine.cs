@@ -23,7 +23,7 @@ namespace AxPeg.Services.Peg
         private readonly IPegNotificationPublisher _publisher;
         private readonly IPegAmendmentStore _amendments;
 
-        public AxPegEngine(IStoreDataRepository db, IAxRuntime runtime, IPegTaskActions actions, IPegNotificationPublisher publisher, IPegAmendmentStore amendments)
+        public AxPegEngine(IAxPegRepository db, IAxRuntime runtime, IPegTaskActions actions, IPegNotificationPublisher publisher, IPegAmendmentStore amendments)
             : base(db, runtime)
         {
             _amendments = amendments;

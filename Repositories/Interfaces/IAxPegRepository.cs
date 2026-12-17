@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace AxPeg.Repositories.Interfaces
 {
-    public interface IStoreDataRepository
+    public interface IAxPegRepository
     {
         Task<bool> OpenConnectionAsync(string appName);
         Task CloseConnectionAsync();

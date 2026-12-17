@@ -37,7 +37,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | --- | --- |
 | `Services/Storage/StoreDataTypes.cs` | TFieldRec / row / auto-gen records (`FieldRec`, `RowRec`, `FieldData`, `AutoGenRec`, `AutoGenSession`), `StoreDataSettings`, `StoreDataException`, `IStoreDataMDMap`, Delphi list helpers (`DelphiStringList`, `DelphiList`) |
 | `Services/Storage/StructDef.cs` | `StructDef`, `StructField`, `StructFrame`: rebuilt stand-in for Axpert's `TStructDef` (no Pascal source) |
-| Shared helpers | `PegSqlBase`, `PegLegacy`, `PegJson`, `IAxRuntime`, `IStoreDataRepository` (see [Shared helpers](#shared-helpers)) |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `PegJson`, `IAxRuntime`, `IAxPegRepository` (see [Shared helpers](#shared-helpers)) |
 
 ---
 
@@ -67,7 +67,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/PegContext.cs` | Request-local state that replaces TAxPEG instance fields (`PegContext`, `PegFormField`, `PegNotification`) |
 | `Services/Peg/PegCollaborators.cs` | Seams to other modules: `IPegTaskActions` (TAxPEGActions calls), `IPegNotificationPublisher` (RMQ) + Pending stubs |
 | `Services/Peg/PegJson.cs` | `PegJsonObject`: builds JSON text the way the Pascal string building did |
-| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IAxPegRepository` |
 
 ---
 
@@ -95,7 +95,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime` (implemented by `AxAmend`), `PendingPegAmendRuntime` (test-only) |
 | `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` (test-only) |
 | `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (notification payload inferred; mail still a stub) |
-| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IAxPegRepository` |
 
 ---
 
@@ -118,7 +118,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/PegRest/PegRestCollaborators.cs` | `PegRestContext` (request-local state), `IAsbSession` (uASBCommonObj `ValidateSessionForMob`; ARM AxPut request → legacy request), `IStompPublisher` + `StompPublisher` |
 | `Services/PegRest/AsbCommonObj.cs` | `AsbCommonObj`: uASBCommonObj `ValidateSessionForMob`, rebuilt on Axpert's `axloggedUser` Redis hash (the Pascal is not in the sources) |
 | Reused from uAxPEGActions | `AxPegActionsEngine`, `PegActionsContext` (with `AsbRestCopy = true`), `PegRowCursor`, the form / amend / messaging seams |
-| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IStoreDataRepository` |
+| Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IAxPegRepository` |
 
 ---
 
@@ -132,7 +132,7 @@ Used by more than one port.
 | `Services/Peg/PegLegacy.cs` | Delphi / Axpert function equivalents (`QuotedStr`, `sqllower`, string and date conversions, `GetJsonValue`, ...) | All four ports |
 | `Services/Peg/PegJson.cs` | `PegJsonObject` JSON text builder | AxPegEngine, StoreData.Peg |
 | `Lib/AxRuntime.cs`, `Lib/Interfaces/IAxRuntime.cs` | Axpert runtime helpers with no Pascal source here: `dbm.Gen_id` (new numeric id, from `FN_AXDBPUT_GETRECID`) and `gf.GetDateTimeStampString` | All four ports |
-| `Repositories/StoreDataRepository.cs`, `Repositories/Interfaces/IStoreDataRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
+| `Repositories/AxPegRepository.cs`, `Repositories/Interfaces/IAxPegRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
 | `Program.cs` | DI registration of the engines and the Pending stubs | — |
 
 ## Form runtime on ARM (no Pascal source)

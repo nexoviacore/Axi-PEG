@@ -23,7 +23,7 @@ namespace AxPeg.Tests
 
         private AxPegActionsEngine CreateEngine(IPegFormRuntime? forms = null)
         {
-            var db = new Mock<IStoreDataRepository>();
+            var db = new Mock<IAxPegRepository>();
             db.Setup(d => d.GetDbTypeAsync()).ReturnsAsync("postgre");
             db.Setup(d => d.ExecuteQueryAsync(It.IsAny<string>()))
                 .Callback((string sql) => _queries.Add(sql))

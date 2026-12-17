@@ -27,11 +27,11 @@ namespace AxPeg.Services.FormRuntime
     public sealed class ArmFormRuntime : IPegFormRuntime
     {
         private readonly ArmAxpertRuntime _arm;
-        private readonly IStoreDataRepository _db;
+        private readonly IAxPegRepository _db;
         private readonly IAxRuntime _runtime;
         private readonly Dictionary<string, PegStructInfo> _structCache = new(StringComparer.OrdinalIgnoreCase);
 
-        public ArmFormRuntime(ArmAxpertRuntime arm, IStoreDataRepository db, IAxRuntime runtime)
+        public ArmFormRuntime(ArmAxpertRuntime arm, IAxPegRepository db, IAxRuntime runtime)
         {
             _arm = arm;
             _db = db;

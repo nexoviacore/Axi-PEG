@@ -31,7 +31,7 @@ namespace AxPeg.Services.PegRest
         private readonly IPegFormRuntime _forms;
         private readonly IPegAmendRuntime _amend;
 
-        public AsbPegRestEngine(IStoreDataRepository db, IAxRuntime runtime, AxPegActionsEngine actions,
+        public AsbPegRestEngine(IAxPegRepository db, IAxRuntime runtime, AxPegActionsEngine actions,
             IAsbSession session, IRedisCacheService redis, IStompPublisher stomp,
             IPegFormRuntime forms, IPegAmendRuntime amend)
             : base(db, runtime)

@@ -13,7 +13,7 @@ namespace AxPeg.Tests
     public class StoreDataTests
     {
         private readonly List<string> _queries = new();
-        private readonly Mock<IStoreDataRepository> _db = new();
+        private readonly Mock<IAxPegRepository> _db = new();
 
         /// <summary>
         /// A leave form: frame 1 (header, table leave), frame 2 (grid, table leavedays) and
