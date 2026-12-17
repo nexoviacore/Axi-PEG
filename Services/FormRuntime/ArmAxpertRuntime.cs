@@ -27,14 +27,14 @@ namespace AxPeg.Services.FormRuntime
         private Utils? _utils;
         private string _utilsAppName = string.Empty;
 
-        public ArmAxpertRuntime(IConfiguration config, IAxExtend axExtend, IHttpContextAccessor http)
+        public ArmAxpertRuntime(IConfiguration config, IAxExtend axExtend, IARMLogTraceService trace)
         {
             _config = config;
             _axExtend = axExtend;
-            Trace = new ARMLogTraceService(http);
+            Trace = trace;
         }
 
-        /// <summary>The ARM trace log the ARM libraries write to (enabled by ARM's own trace setting).</summary>
+        /// <summary>The request's ARM trace log (scoped), shared with the controller and StoreDataRepository.</summary>
         public IARMLogTraceService Trace { get; }
 
         /// <summary>

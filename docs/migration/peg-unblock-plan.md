@@ -19,11 +19,11 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 ## B1. Session check — done (rebuilt, not ported)
 
-**Today:** `AsbCommonObj` (`Services/PegRest/AsbCommonObj.cs`) implements `IAsbSession.ValidateSessionForMobAsync`. At login Axpert writes the Redis hash `<schema>-axloggedUser` (schema = ARM's `DBUser`, e.g. `devpgbase114~axpertdb`), one field per user, holding `<user>♦<Axpert session id>♣<flags>`; logout removes the field. The request is valid when its `s` equals the session id held for its `username`. The value is a .NET BinaryFormatter string record; the id is read from the raw text, so the unsafe BinaryFormatter is not enabled.
+**Today (2026-12-16, ARM auth):** `AsbCommonObj` (`Services/PegRest/AsbCommonObj.cs`) implements `IAsbSession`: every route requires the AxAuth bearer token (JWT validated with the `Jwt` settings ARM's AxTstructData uses), and the action routes take the ARM AxPut shape, `{"ARMSessionId": "...", "<servicecall>": {...fields}}` (typed request classes in `Dtos/Request/PegActionRequests.cs`; unlisted fields are passed through). Each route sets `status` itself with the values ARM's `ARMPEG.cs` sends (approved, rejected, checked, forwarded, returned, `checked` for AxSend, skipped; withdrawn and recalled, which ARM never calls, from the 2026-12-04 live fixtures). `AsbCommonObj.FromArmRequestAsync` reads the ARM session hash (Redis key = the ARMSessionId, written by AxAuth at login), fills axpapp, username and password from it, puts its GLOBALVARS / USERVARS at the top level for the form runtime, and rebuilds the legacy `{"<servicecall>":{...}}` request (field keys lowercased). ValidateSessionForMob then checks the session still exists (ARM `Utils.ValidateSession`). `CanInitiate` and `IsV2Process` also take `ARMSessionId` instead of `appName`. No auth logic of AxPeg's own: token and session are checked exactly as ARM's AxPut does, with its error answers (HTTP 400).
 
-**Checked:** against a live `devpgbase114` login — the right `s` passes (GetMetaData and the actions reach their own validation); a wrong `s`, a missing `s` and another user's name are refused with `{"error":{"status":"Failed","msg":"Session authentication failed. Please login again."}}`.
+**Checked:** build only. The earlier live check (2026-12-04) was against the old `s` / axloggedUser check, which is gone; re-run the Postman collection with `ARMSessionId` and `armToken` from `postman/Get-ArmSession.ps1`.
 
-**Still open (needs `uASBCommonObj.pas`):** the licence check (`licCheck`), user + password + seed logins without `s`, and the legacy error text. Recorded as intentional parity deviations in [conversion-matrix.md](conversion-matrix.md).
+**Still open (needs `uASBCommonObj.pas`):** the licence check (`licCheck`), user + password + seed logins, and the legacy error text (AxPeg now answers ARM's). Recorded as intentional parity deviations in [conversion-matrix.md](conversion-matrix.md).
 
 ---
 
@@ -127,7 +127,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## Suggested order
 
-1. **B1** done with the Redis session check; compare it with `ValidateSessionForMob` when `uASBCommonObj.pas` arrives.
+1. **B1** done with the ARM session check (ARMSessionId + bearer token); compare it with `ValidateSessionForMob` when `uASBCommonObj.pas` arrives.
 2. **B7** decision (Option A recommended to start).
 3. **B2 → B3 → B4**: the form runtime. This is the main work and unblocks every action.
 4. **B5** amendments.

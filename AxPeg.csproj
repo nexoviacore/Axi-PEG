@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.23" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
     <PackageReference Include="Serilog.Settings.Configuration" Version="10.0.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
@@ -21,7 +22,7 @@
     ARMCommon and AxExtend come from the same checkout so every ARM library shares one copy.
   -->
   <PropertyGroup>
-    <ArmRoot Condition="'$(ArmRoot)' == ''">$(MSBuildThisFileDirectory)..\..\Arm\ARM-11.4\</ArmRoot>
+    <ArmRoot Condition="'$(ArmRoot)' == ''">$(MSBuildThisFileDirectory)..\</ArmRoot>
   </PropertyGroup>
 
   <ItemGroup>

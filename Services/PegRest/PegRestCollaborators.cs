@@ -55,6 +55,16 @@ namespace AxPeg.Services.PegRest
         /// otherwise '{"error":"&lt;message&gt;"}'.
         /// </summary>
         Task<string> ValidateSessionForMobAsync(PegRestContext context, bool licCheck);
+
+        /// <summary>
+        /// The action fields as the legacy {"&lt;serviceCall&gt;":{...}} request, filled from the ARM
+        /// session; or the error text when the ARMSessionId is not a valid ARM session.
+        /// </summary>
+        Task<(System.Text.Json.Nodes.JsonObject? Request, string Error)> FromArmRequestAsync(
+            string armSessionId, System.Text.Json.Nodes.JsonObject fields, string serviceCall);
+
+        /// <summary>The ARM session's APPNAME (as ARM's AxPut reads it), or null when the ARMSessionId is not a valid ARM session.</summary>
+        Task<string?> SessionAppNameAsync(string armSessionId);
     }
 
     /// <summary>

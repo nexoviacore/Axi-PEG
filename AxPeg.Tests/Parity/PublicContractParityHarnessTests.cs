@@ -16,7 +16,7 @@ public class PublicContractParityHarnessTests
     {
         var request = new InitiateRequest
         {
-            AppName = "TestApp",
+            ARMSessionId = "ARM-TestApp-1",
             ProcessName = "TestProcess",
             TaskName = "TestTask",
             IndexNo = "1",

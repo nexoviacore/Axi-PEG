@@ -5,6 +5,9 @@ namespace AxPeg.Dtos.Response
         public bool Success { get; set; }
         public string Message { get; set; } = string.Empty;
         public T? Data { get; set; }
+        /// <summary>The trace file URL when the request asked for Trace (left out otherwise).</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? Trace { get; set; }
 
         public static ServiceResponse<T> Ok(T data, string message = "Success")
         {

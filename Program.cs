@@ -1,3 +1,6 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using AxExtend;
 using AxExtend.Interface;
@@ -17,6 +20,8 @@ builder.Host.UseSerilog();
 // Add services to the container.
 builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
 builder.Services.AddScoped<IAxExtend, AxExtend.AxExtend>();
+// One ARM trace log per request (ARM's ARMLogTraceService): the routes enable it when the request sends Trace.
+builder.Services.AddScoped<ARMCommon.Interface.IARMLogTraceService, ARMCommon.Helpers.ARMLogTraceService>();
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
 builder.Services.AddScoped<AxPeg.Repositories.Interfaces.IStoreDataRepository, AxPeg.Repositories.StoreDataRepository>();
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegService, AxPeg.Services.AxPegService>();
@@ -35,20 +40,50 @@ builder.Services.AddScoped<AxPeg.Services.Peg.IPegTaskActions, AxPeg.Services.Pe
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegNotificationPublisher>(sp => sp.GetRequiredService<AxPeg.Services.Peg.Actions.PublishToRMQ>());
 builder.Services.AddScoped<AxPeg.Services.Peg.IPegAmendmentStore>(sp => sp.GetRequiredService<AxPeg.Services.Peg.AxAmend>());
 builder.Services.AddScoped<AxPeg.Services.Interfaces.IAxPegEngine, AxPeg.Services.Peg.AxPegEngine>();
-// ARM's AppSettings.ini reader (app connections, schema names), shared by the session check.
+// ARM's AppSettings.ini reader (app connections, schema names), used by AxExtend.
 builder.Services.AddSingleton<ARMCommon.Interface.IAppSettingsService, ARMCommon.Services.AppSettingsService>();
 builder.Services.AddSingleton<ARMCommon.Interface.IAppSettingsHelper, ARMCommon.Helpers.AppSettingsHelper>();
-// Session check (uASBCommonObj: ValidateSessionForMob) against Axpert's logged-in users in Redis.
+// Session check (uASBCommonObj: ValidateSessionForMob) against the AxAuth ARM session in Redis.
 builder.Services.AddScoped<AxPeg.Services.PegRest.IAsbSession, AxPeg.Services.PegRest.AsbCommonObj>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.IStompPublisher, AxPeg.Services.PegRest.StompPublisher>();
 builder.Services.AddScoped<AxPeg.Services.PegRest.AsbPegRestEngine>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 
+// AxAuth's bearer token, validated as ARM's AxTstructData does (Jwt section shared with ARM).
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]
+            ?? throw new InvalidOperationException("Jwt:Key is not configured.")))
+    };
+});
+builder.Services.AddAuthorization();
+
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT"
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        [new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+        {
+            Reference = new Microsoft.OpenApi.Models.OpenApiReference { Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme, Id = "Bearer" }
+        }] = Array.Empty<string>()
+    });
+});
 
 var app = builder.Build();
 
@@ -66,6 +101,7 @@ app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
