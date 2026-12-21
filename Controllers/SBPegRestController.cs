@@ -19,14 +19,14 @@ namespace AxPeg.Controllers
     [Route("api/v1/[controller]")]
     public class SBPegRestController : ControllerBase
     {
-        private readonly IAxPegService _pegService;
+        private readonly IAxPegEngine _peg;
         private readonly AsbPegRestEngine _rest;
         private readonly IAsbSession _session;
         private readonly IARMLogTraceService _trace;
 
-        public SBPegRestController(IAxPegService pegService, AsbPegRestEngine rest, IAsbSession session, IARMLogTraceService trace)
+        public SBPegRestController(IAxPegEngine peg, AsbPegRestEngine rest, IAsbSession session, IARMLogTraceService trace)
         {
-            _pegService = pegService;
+            _peg = peg;
             _rest = rest;
             _session = session;
             _trace = trace;
@@ -42,7 +42,7 @@ namespace AxPeg.Controllers
                 return sessionError;
             }
 
-            bool canInitiate = await _pegService.CanInitiatePEGAsync(appName!, request.ProcessName, request.TaskName, request.IndexNo, request.KeyValue);
+            bool canInitiate = await _peg.CanInitiateAsync(appName!, request.ProcessName, request.TaskName, request.IndexNo, request.KeyValue);
             ServiceResponse<bool> response = canInitiate
                 ? ServiceResponse<bool>.Ok(true, "Can initiate PEG task.")
                 : ServiceResponse<bool>.Fail("PEG task cannot be initiated (Active record already exists).");
@@ -61,7 +61,7 @@ namespace AxPeg.Controllers
                 return sessionError;
             }
 
-            bool isV2 = await _pegService.IsPEGV2ProcessAsync(appName!, processName);
+            bool isV2 = await _peg.IsPEGV2ProcessAsync(appName!, processName);
             ServiceResponse<bool> response = ServiceResponse<bool>.Ok(isV2, $"Checked process version. V2: {isV2}");
             response.Trace = await TraceUrlAsync(trace, "IsV2Process", response);
             return Ok(response);

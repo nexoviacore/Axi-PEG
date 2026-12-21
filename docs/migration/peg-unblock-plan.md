@@ -36,7 +36,7 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 **Today:** `Services/Storage/StructDef.cs` is a shape rebuilt from how `uStoredata 2.pas` uses it, but nothing fills it from the database. `IPegFormRuntime.LoadStructAsync` throws.
 
 **Fix:**
-1. Get `uStructDef.pas` (or document the Axpert metadata tables it reads: fields, frames/DCs, grids, auto-gen, table names).
+1. ~~Get `uStructDef.pas`~~ (not needed: ARM `AxStructDef` provides it) (or document the Axpert metadata tables it reads: fields, frames/DCs, grids, auto-gen, table names).
 2. Add a `StructDefLoader` that reads a transid's definition from those tables into `StructDef`, keeping the Oracle and Postgres SQL.
 3. Implement `IPegFormRuntime.LoadStructAsync` with it (fills `PegStructInfo`: isPegAttached, IsAmendmentEnabled and so on).
 
@@ -139,7 +139,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 Add these to `PegModulesPascal/`:
 
 - `uASBCommonObj.pas` (B1: to confirm the licence check, password/seed logins and the error text)
-- `uStructDef.pas` (B2)
+- ~~`uStructDef.pas` (B2)~~ not needed: StructDef comes from ARM `AxStructDef`
 - The TEval / TProfitEval parser unit (B3)
 - `uASBDataObj.pas`, `uDbCall.pas` (B4)
 - ~~`uAxAmend.pas` (B5)~~ received and ported

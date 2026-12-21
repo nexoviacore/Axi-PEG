@@ -40,6 +40,12 @@ namespace AxPeg.Services.Interfaces
         /// <summary>FetchAmendForLoadData: sets context.AxPegReadOnlyTrans and context.AxPegStatus for an amendment.</summary>
         Task FetchAmendForLoadDataAsync(PegContext context);
 
+        /// <summary>CanInitiate route: CanInitiatePEG on its own connection and transaction.</summary>
+        Task<bool> CanInitiateAsync(string appName, string processName, string taskName, string indexNo, string keyValue);
+
+        /// <summary>IsV2Process route: IsPEGV2Process, matched on the process name.</summary>
+        Task<bool> IsPEGV2ProcessAsync(string appName, string processName);
+
         /// <summary>GetNickName.</summary>
         Task<string> GetNickNameAsync(PegContext context, string userName);
     }

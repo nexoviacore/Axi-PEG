@@ -15,7 +15,7 @@ namespace AxPeg.Tests
     public class SBPegRestControllerTests : IClassFixture<WebApplicationFactory<Program>>
     {
         private readonly WebApplicationFactory<Program> _factory;
-        private readonly Mock<IAxPegService> _mockPegService = new();
+        private readonly Mock<IAxPegEngine> _mockPegService = new();
 
         public SBPegRestControllerTests(WebApplicationFactory<Program> factory)
         {
@@ -35,7 +35,7 @@ namespace AxPeg.Tests
         public async Task CanInitiate_ReturnsOk_WhenServiceReturnsTrue()
         {
             // Arrange
-            _mockPegService.Setup(x => x.CanInitiatePEGAsync(
+            _mockPegService.Setup(x => x.CanInitiateAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .ReturnsAsync(true);
 
@@ -64,7 +64,7 @@ namespace AxPeg.Tests
         public async Task CanInitiate_ReturnsBadRequest_WhenServiceReturnsFalse()
         {
             // Arrange
-            _mockPegService.Setup(x => x.CanInitiatePEGAsync(
+            _mockPegService.Setup(x => x.CanInitiateAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .ReturnsAsync(false);
 
