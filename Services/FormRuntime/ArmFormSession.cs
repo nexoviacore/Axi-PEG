@@ -193,14 +193,14 @@ namespace AxPeg.Services.FormRuntime
         /// <summary>
         /// CallValidateAndSave (TAxPEGActions): validates the form, then TStoreData.StoreTrans on
         /// the caller's transaction. Returns the save result JSON; a validation failure is
-        /// returned as an error JSON, not raised.
+        /// raised, as in the Pascal (raise dbCall.ErrorStr), so the calling action stops.
         /// </summary>
         public async Task<string> ValidateAndSaveAsync(bool initPEG, bool splitResult)
         {
             OperationResult validation = await _validate.ValidateData();
             if (string.Equals(validation.Result, "Fail", StringComparison.OrdinalIgnoreCase))
             {
-                return ErrorJson(validation.Message);
+                throw new InvalidOperationException(validation.Message);
             }
 
             CopyArmValuesToStore();
@@ -214,6 +214,7 @@ namespace AxPeg.Services.FormRuntime
         /// <summary>
         /// TASBPegObj.CallValidateAndSave: the same in its own transaction. Intentional parity
         /// deviation (ADR 0007): a failed save is rolled back instead of leaving partial writes.
+        /// The error is raised, so the calling action stops.
         /// </summary>
         public async Task<string> ValidateAndSaveInOwnTransactionAsync(bool callFromAcceptAmend, bool splitResult)
         {
@@ -226,9 +227,18 @@ namespace AxPeg.Services.FormRuntime
             }
             catch (Exception ex)
             {
-                await _db.RollbackTransactionAsync();
                 Log.Error(ex, "CallValidateAndSave of {TransId} failed.", TransId);
-                return ErrorJson(ex.Message);
+                try
+                {
+                    await _db.RollbackTransactionAsync();
+                }
+                catch (Exception rollbackEx)
+                {
+                    // Keep the save error: it is the one the caller must see.
+                    Log.Error(rollbackEx, "Rollback of the save of {TransId} failed.", TransId);
+                }
+
+                throw;
             }
         }
 
@@ -261,9 +271,6 @@ namespace AxPeg.Services.FormRuntime
                     ["recordid"] = RecordIdText(_store.LastSavedRecordId),
                 }),
             }.ToJsonString();
-
-        private static string ErrorJson(string message) =>
-            new JsonObject { ["error"] = new JsonObject { ["msg"] = message, ["save"] = "failure" } }.ToJsonString();
 
         private static Dictionary<string, string> Row(
             Dictionary<string, Dictionary<string, Dictionary<string, string>>> data, int frameNo, int rowNo)
