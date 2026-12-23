@@ -1053,7 +1053,8 @@ namespace AxPeg.Services.Storage
             {
                 "oracle" => "select sysdate from dual",
                 "ms sql" => "select getdate()",
-                _ => "select now()",
+                // Not now(): Npgsql 6 returns timestamptz as UTC, so CreatedOn / ModifiedOn were saved in UTC.
+                _ => "select localtimestamp",
             };
             List<DataRow> rows = await QueryAsync(sql);
             return rows.Count == 0 ? DateTime.Now : AsDateTime(rows[0][0]);

@@ -38,7 +38,7 @@ The complete method-level inventory will be expanded from the canonical Pascal m
 - **Session output:** `gf.bAxPegReadOnlyTrans` is `StoreData.AxPegReadOnlyTrans`.
 - **Save writes through ModTable:** the Pascal `modtable` cursor (TXDS Edit/Append, Submit, Post) is a nested `ModTable` that builds one UPDATE or INSERT per row with the same literal rules as the rest of the port (`'n'` checked numbers, `'c'`/`'d'` quoted text). How TXDS formatted dates for each database is not in the sources.
 - **New-row numeric defaults approximated:** AddRow zeroes columns whose `DataTable` type is Int16, Int32, Single or Double, the closest match to Delphi's ftInteger and ftFloat.
-- **Server time:** dbm.getserverdatetime is read with `select sysdate from dual` (Oracle), `select getdate()` (MS SQL) or `select now()`.
+- **Server time:** dbm.getserverdatetime is read with `select sysdate from dual` (Oracle), `select getdate()` (MS SQL) or `select localtimestamp` (Npgsql returns `now()` as UTC).
 - **Settings to confirm:** `gf.forupdate` (`StoreDataSettings.ForUpdate`, default ` for update`; on MS SQL it is a table hint after the table name) and `Connection.Driver`.
 - **External callbacks are delegates:** RefreshAutoGen, the licence check `lm.GetNoOfTrans` and `axprovider.SaveImage` are `RefreshAutoGen`, `LicenseNoOfTrans` and `SaveImageHook`. An image file to save with no `SaveImageHook` raises NotSupportedException.
 - **Session auto numbers:** gf.AutoGenData, gf.AutoMemNo and the connection number are `StoreDataSettings.AutoGen`, shared by the store data of one session.
