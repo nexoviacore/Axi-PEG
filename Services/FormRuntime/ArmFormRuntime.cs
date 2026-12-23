@@ -89,7 +89,8 @@ namespace AxPeg.Services.FormRuntime
             }
 
             StructDef storeDef = ArmStructDefMapper.ToStoreStructDef(arm, transId);
-            var store = new StoreData(_db, _runtime, storeDef, transId)
+            IStoreDataMDMap? mdMap = arm.MdMaps is { Count: > 0 } ? new ArmStoreDataMDMap(arm, utils._dbHelper) : null;
+            var store = new StoreData(_db, _runtime, storeDef, transId, mdMap: mdMap)
             {
                 UserName = ctx.UserName,
                 SDEvaluateExpr = expression =>

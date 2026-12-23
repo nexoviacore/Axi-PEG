@@ -124,7 +124,7 @@ Intentional parity deviations (ADR 0007):
 Open items:
 
 - **Form definition reconstructed:** uStructDef (`TStructDef`, `pFld`, `pFrm`) is not in the sources. `StructDef` holds only the members TStoreData reads, named as in the Pascal.
-- **Map definitions missing:** uMDMap (`TMDMap`) is not in the sources. DeleteRow calls it through `IStoreDataMDMap`.
+- **Map definitions missing:** uMDMap (`TMDMap`) is not in the sources. DeleteRow calls it through `IStoreDataMDMap`. `ArmStoreDataMDMap` implements it with ARM `StructDef.DoMDMapAsync` (same results as AxPut: grid row 1 only, Add / Less post the full value on edit, no reversal on delete).
 - **Reconstructed helpers:** `gf.Pad` is taken as left-justified to the width. `gf.MaxRecid` is 15, which is the only width that puts the table name at column 24 as SetParentDocId reads it. `StrToDateTime` follows the session's short date format (`PegLegacy.StrToDateTime`).
 - **Axpert helpers not in the sources (group 4):** `gf.bool2str` is assumed to give `T`/`F`. `dbm.ReadMemo`/`WriteMemo` (the ChangedValue memo) are a select and an update with a literal; on Oracle the literal is joined from `TO_CLOB` pieces to stay under the 4000-byte literal limit. `axprovider.FieldFound` reads the database catalog. Check all three against Axpert before parity sign-off.
 - **Site packet helpers not in the sources (group 5):** `gf.nowstringWithPriority` and `gf.LenMaxSiteNo` build a packet's pktdate. They are `StoreDataSettings.NowStringWithPriority` and `LenMaxSiteNo`, with no default: sending to sites raises NotSupportedException until the Axpert format is supplied.
