@@ -241,7 +241,7 @@ namespace AxPeg.Tests
             var session = new Mock<IPegFormSession>();
             session.SetupGet(s => s.TransId).Returns("lvreq");
             session.Setup(s => s.ValidateAndSaveAsync(false, false)).ReturnsAsync("{\"saved\":true}");
-            _forms.Setup(f => f.CreateSessionAsync("lvreq")).ReturnsAsync(session.Object);
+            _forms.Setup(f => f.CreateSessionAsync(It.IsAny<PegActionsContext>(), "lvreq")).ReturnsAsync(session.Object);
             var ctx = new PegActionsContext { Request = ApproveRequest(), HasTstructData = true, ServiceName = "AxApprove" };
             JsonObject payload = AxPegActionsEngine.GetSaveFormPayLoad(new JsonObject { ["recordid"] = "0", ["changedrows"] = new JsonObject() },
                 "lvreq", "[ {\"axp_recid1\": [  { \"rowno\": \"001\", \"text\": \"0\", \"columns\":{\"days\":\"3\"}}]}]");
@@ -270,7 +270,7 @@ namespace AxPeg.Tests
             string result = await CreateEngine().SaveFormAsync(ctx, payload, "lvreq", "axapprove");
 
             Assert.Contains("Form data not found", result);
-            _forms.Verify(f => f.CreateSessionAsync(It.IsAny<string>()), Times.Never);
+            _forms.Verify(f => f.CreateSessionAsync(It.IsAny<PegActionsContext>(), It.IsAny<string>()), Times.Never);
             session.Verify(s => s.SubmitAsync(It.IsAny<XDocument>(), false));
             session.Verify(s => s.ValidateAndSaveAsync(It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         }

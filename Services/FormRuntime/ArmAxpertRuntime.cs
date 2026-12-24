@@ -71,13 +71,20 @@ namespace AxPeg.Services.FormRuntime
         }
 
         /// <summary>
+        /// The user of a form session (gf.username): the context's user name, or the session user
+        /// when it is blank, as in the child context AxSend runs on.
+        /// </summary>
+        public static string FormUser(PegActionsContext ctx) =>
+            string.IsNullOrWhiteSpace(ctx.UserName) ? ctx.SessionUserName : ctx.UserName;
+
+        /// <summary>
         /// The session values ARM reads from its Redis session: application, user and language,
         /// plus the request's globalvars and uservars (the Axpert session's parser globals).
         /// </summary>
         private static void RefreshSession(Utils utils, PegActionsContext ctx)
         {
             utils._sessionVars[Constants.SESSION_DATA.APPNAME.ToString()] = ctx.AppName;
-            utils._sessionVars[Constants.SESSION_DATA.USERNAME.ToString()] = ctx.UserName;
+            utils._sessionVars[Constants.SESSION_DATA.USERNAME.ToString()] = FormUser(ctx);
             if (!utils._sessionVars.ContainsKey(Constants.SESSION_DATA.LANGUAGE.ToString()))
             {
                 utils._sessionVars[Constants.SESSION_DATA.LANGUAGE.ToString()] = "ENGLISH";
@@ -85,7 +92,7 @@ namespace AxPeg.Services.FormRuntime
 
             CopyVars(ctx.Request, "globalvars", utils._globalVars);
             CopyVars(ctx.Request, "uservars", utils._globalVars);
-            utils._globalVars["username"] = ctx.UserName;
+            utils._globalVars["username"] = FormUser(ctx);
         }
 
         private static void CopyVars(JsonObject request, string section, Dictionary<string, string> target)

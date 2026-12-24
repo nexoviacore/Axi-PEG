@@ -95,7 +95,7 @@ namespace AxPeg.Services.PegRest
 
         /// <summary>
         /// TASBPegObj.CallValidateAndSave: validates and saves in a transaction of its own (no
-        /// InTransaction check, no rollback on failure, as in the Pascal). On the final approval of
+        /// InTransaction check, as in the Pascal; a failed save is rolled back, ADR 0007). On the final approval of
         /// an amendment the save runs as AcceptAmend's (PEG initiated); otherwise PEG is not
         /// initiated. Errors are raised.
         /// </summary>

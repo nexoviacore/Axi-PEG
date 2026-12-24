@@ -52,7 +52,10 @@ namespace AxPeg.Services.FormRuntime
             return info;
         }
 
-        public async Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId)
+        public async Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId) =>
+            await CreateArmSessionAsync(ctx, transId);
+
+        private async Task<ArmFormSession> CreateArmSessionAsync(PegActionsContext ctx, string transId)
         {
             Utils utils = await _arm.GetUtilsAsync(ctx);
 
@@ -92,7 +95,7 @@ namespace AxPeg.Services.FormRuntime
             IStoreDataMDMap? mdMap = arm.MdMaps is { Count: > 0 } ? new ArmStoreDataMDMap(arm, utils._dbHelper) : null;
             var store = new StoreData(_db, _runtime, storeDef, transId, mdMap: mdMap)
             {
-                UserName = ctx.UserName,
+                UserName = ArmAxpertRuntime.FormUser(ctx),
                 SDEvaluateExpr = expression =>
                 {
                     parser.Evaluate(expression);
@@ -101,7 +104,8 @@ namespace AxPeg.Services.FormRuntime
             };
             await store.SetPrimaryTableNameAsync(ArmStructDefMapper.ToStructInfo(arm, transId).PrimaryTable);
 
-            var session = new ArmFormSession(transId, arm, parser, validate, store, _db);
+            var session = new ArmFormSession(transId, arm, parser, validate, store, _db,
+                target => CreateArmSessionAsync(ctx, target));
 
             // ParserObject: what SaveAmend stores of the form's parser.
             store.ParserGetVarValue = parser.GetVarValue;

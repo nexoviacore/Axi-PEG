@@ -17,8 +17,8 @@ namespace AxPeg.Services.PegRest
     /// (rolled back on error), then the queued RMQ messages are published after the commit.</item>
     /// <item>AxForward: TASBPegObj's own body without a transaction; queued messages are not published.</item>
     /// <item>AxSend, AxWithdraw, AxSkip, AxRecall: the TAxPEGActions copy on a new actions object
-    /// (DoAxSend ...). AxSkip runs in a REST transaction; AxRecall in the transaction the
-    /// TAxPEGActions copy opened, publishing after its commit.</item>
+    /// (DoAxSend ...). AxSend, AxWithdraw and AxSkip run in a REST transaction; AxRecall in the
+    /// transaction the TAxPEGActions copy opened. AxSend and AxRecall publish after the commit.</item>
     /// </list>
     /// The workflow steps run on <see cref="AxPegActionsEngine"/> with the TASBPegObj variants
     /// (<see cref="PegActionsContext.AsbRestCopy"/>).
@@ -410,10 +410,20 @@ namespace AxPeg.Services.PegRest
                     switch (action)
                     {
                         case DelegatedAction.Send:
-                            jsonResult = await _actions.AxSendAsync(actions, request);
-                            break;
                         case DelegatedAction.Withdraw:
-                            jsonResult = await _actions.AxWithdrawAsync(actions, request);
+                            // Intentional parity deviation (ADR 0007): the Pascal had no transaction
+                            // here. The form save, its GenMap posts and the task writes commit or roll
+                            // back together, and the queued notifications go out after the commit.
+                            actions.AddPublishRMQObjToList = true;
+                            await _db.BeginTransactionAsync();
+                            inTransaction = true;
+                            jsonResult = action == DelegatedAction.Send
+                                ? await _actions.AxSendAsync(actions, request)
+                                : await _actions.AxWithdrawAsync(actions, request);
+                            await _db.EnsureTransactionUsableAsync();
+                            inTransaction = false;
+                            await _db.CommitTransactionAsync();
+                            await _actions.PushMessagesToRMQAsync(actions);
                             break;
                         case DelegatedAction.Skip:
                             await _db.BeginTransactionAsync();

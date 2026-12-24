@@ -149,7 +149,12 @@ namespace AxPeg.Services.Peg
                 string oVal = GetNthString(rStr, 5, "~"); // oldvalue
                 string val = GetNthString(rStr, 6, "~");  // newvalue
                 Log.Debug("{Field} {Row} {Value} {OldValue} {RecordId}", fName, rowNo, val, oVal, FloatToStr(recid));
-                dbCall.SubmitValue(fName, 1, string.Empty, oVal, 0, 0, recid);
+                // Intentional parity deviation: with no row left in the frame the Pascal's blank
+                // submit to row 1 makes a new row, which is then validated, saved and posted.
+                if (store.GetRowCount(store.StructDef.GetField(fName)?.FrameNo ?? fldRec.FrameNo) > 0)
+                {
+                    dbCall.SubmitValue(fName, 1, string.Empty, oVal, 0, 0, recid);
+                }
 
                 fldRec.AutoValue = GetNthString(rStr, 7, "~") == "t"; // autoval
             }

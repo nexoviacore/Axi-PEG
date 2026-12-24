@@ -484,3 +484,7 @@ $RECYCLE.BIN/
 *.swp
 
 AppSettings.ini
+
+# Postman CLI skills and local config
+postman/skills/
+.postman/

@@ -65,12 +65,13 @@ namespace AxPeg.Services.Peg.Actions
         /// <summary>
         /// CallValidateAndSave: validates and saves the store data with PEG and amendment
         /// re-initiation suppressed (unless <paramref name="initPEG"/>), and returns ASBDataObj.GetJSON.
+        /// Joins an open transaction; without one the save gets its own.
         /// </summary>
         Task<string> ValidateAndSaveAsync(bool initPEG, bool splitResult);
 
         /// <summary>
         /// TASBPegObj.CallValidateAndSave: like <see cref="ValidateAndSaveAsync"/>, but it always
-        /// starts and commits its own transaction and does not roll back when the save fails. With
+        /// starts and commits its own transaction. A failed save is rolled back (ADR 0007). With
         /// <paramref name="callFromAcceptAmend"/> (the final approval of an amendment) the store
         /// data gets bCallFromAcceptAmend and PEG initiation stays on; otherwise PEG is not initiated.
         /// </summary>
