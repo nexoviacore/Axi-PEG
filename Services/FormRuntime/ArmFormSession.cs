@@ -21,18 +21,18 @@ using StoreFieldRec = AxPeg.Services.Storage.FieldRec;
 namespace AxPeg.Services.FormRuntime
 {
     /// <summary>
-    /// One TDbCall on the ARM form libraries: the ported <see cref="StoreData"/> loads and saves
+    /// One TDbCall on the ARM form libraries: the ported <see cref="FormDataStore"/> loads and saves
     /// the record on AxPeg's connection; the ARM StructDef, parser and Validate hold the same
     /// values so expressions and field validation run as in Axpert. Values flow
-    /// StoreData → ARM on load, request → ARM on submit (where ARM validates each field and runs
-    /// its expressions), and ARM → StoreData just before the save.
+    /// FormDataStore → ARM on load, request → ARM on submit (where ARM validates each field and runs
+    /// its expressions), and ARM → FormDataStore just before the save.
     /// </summary>
     public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget
     {
         private readonly ArmStructDef _arm;
         private readonly AxParser _parser;
         private readonly Validate _validate;
-        private readonly StoreData _store;
+        private readonly FormDataStore _store;
         private readonly IAxPegRepository _db;
         private readonly Func<string, Task<ArmFormSession>>? _createSession;
         private bool _loaded;
@@ -44,7 +44,7 @@ namespace AxPeg.Services.FormRuntime
         private readonly Dictionary<int, List<double>> _loadedRows = new();
         private readonly Dictionary<(string Field, int Row), (string Value, double IdValue)> _loadedValues = new();
 
-        public ArmFormSession(string transId, ArmStructDef arm, AxParser parser, Validate validate, StoreData store, IAxPegRepository db,
+        public ArmFormSession(string transId, ArmStructDef arm, AxParser parser, Validate validate, FormDataStore store, IAxPegRepository db,
             Func<string, Task<ArmFormSession>>? createSession = null)
         {
             _createSession = createSession;
@@ -78,7 +78,7 @@ namespace AxPeg.Services.FormRuntime
         public string GetFieldValue(string fieldName, int rowNo) => _store.GetFieldValue(fieldName, rowNo);
 
         /// <summary>dbCall.storedata.</summary>
-        public StoreData Store => _store;
+        public FormDataStore Store => _store;
 
         /// <summary>dbCall.NewMaxRows. The save here sizes the frames from the store data, so it is kept for AxAmend only.</summary>
         public List<string> NewMaxRows { get; } = new();
@@ -133,7 +133,7 @@ namespace AxPeg.Services.FormRuntime
             }
         }
 
-        /// <summary>StoreData.SubmitValue, applied to the ARM definition too (see <see cref="DeleteRowAsync"/>).</summary>
+        /// <summary>FormDataStore.SubmitValue, applied to the ARM definition too (see <see cref="DeleteRowAsync"/>).</summary>
         public void SubmitValue(string fieldName, int rowNo, string value, string oldValue, double idValue, double oldIdValue, double recordId)
         {
             _store.SubmitValue(fieldName, rowNo, value, oldValue, idValue, oldIdValue, recordId);
@@ -496,9 +496,9 @@ namespace AxPeg.Services.FormRuntime
             {
                 await _store.DeleteTransAsync(_store.PrimaryTableId);
             }
-            catch (StoreDataException ex) when (string.IsNullOrEmpty(ex.Message))
+            catch (FormDataStoreException ex) when (string.IsNullOrEmpty(ex.Message))
             {
-                throw new StoreDataException("Deleting this transaction is not allowed.");
+                throw new FormDataStoreException("Deleting this transaction is not allowed.");
             }
         }
 

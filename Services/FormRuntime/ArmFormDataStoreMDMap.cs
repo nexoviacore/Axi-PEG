@@ -20,12 +20,12 @@ namespace AxPeg.Services.FormRuntime
     /// grid only, Add / Less post the full new value on an edit (not the difference from the old
     /// value), and deleted rows or records are not reversed in the master.
     /// </summary>
-    public sealed class ArmStoreDataMDMap : IStoreDataMDMap
+    public sealed class ArmFormDataStoreMDMap : IFormDataStoreMDMap
     {
         private readonly ArmStructDef _arm;
         private readonly IDbHelper _db;
 
-        public ArmStoreDataMDMap(ArmStructDef arm, IDbHelper db)
+        public ArmFormDataStoreMDMap(ArmStructDef arm, IDbHelper db)
         {
             _arm = arm;
             _db = db;
@@ -64,7 +64,7 @@ namespace AxPeg.Services.FormRuntime
                     command.Query, command.ParameterNames, command.ParameterTypes, command.ParameterValues);
                 if (!string.IsNullOrEmpty(result.error))
                 {
-                    throw new StoreDataException($"MDMap of {transType} failed: {result.error}");
+                    throw new FormDataStoreException($"MDMap of {transType} failed: {result.error}");
                 }
             }
         }

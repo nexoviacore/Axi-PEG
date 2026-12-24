@@ -117,7 +117,7 @@ namespace AxPeg.Tests
             {
                 if (_test._deleteError != null)
                 {
-                    throw new StoreDataException(_test._deleteError);
+                    throw new FormDataStoreException(_test._deleteError);
                 }
 
                 _test._log.Add($"delete {_transId} {_loaded}");

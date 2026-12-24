@@ -12,7 +12,7 @@ namespace AxPeg.Tests
     /// Smoke tests for the uStoredata 2.pas port, group 2: LoadTrans, LoadTransForWeb and the
     /// queries behind them. The repository answers each load query from in-memory tables.
     /// </summary>
-    public class StoreDataLoadTests
+    public class FormDataStoreLoadTests
     {
         private readonly List<string> _queries = new();
         private readonly Mock<IAxPegRepository> _db = new();
@@ -72,13 +72,13 @@ namespace AxPeg.Tests
             _tables["from TRACKFIELDS"] = Table(new[] { "fieldname" }, new object?[] { "DOCNO" }, new object?[] { "Amount" });
         }
 
-        private async Task<StoreData> CreateStore(StructDef? def = null)
+        private async Task<FormDataStore> CreateStore(StructDef? def = null)
         {
             _db.Setup(d => d.GetDbTypeAsync()).ReturnsAsync("postgre");
             _db.Setup(d => d.ExecuteQueryAsync(It.IsAny<string>()))
                 .Callback((string sql) => _queries.Add(sql))
                 .ReturnsAsync((string sql) => _tables.FirstOrDefault(t => sql.Contains(t.Key)).Value ?? new DataTable());
-            var store = new StoreData(_db.Object, Mock.Of<IAxRuntime>(), def ?? LeaveForm(), "lvreq");
+            var store = new FormDataStore(_db.Object, Mock.Of<IAxRuntime>(), def ?? LeaveForm(), "lvreq");
             store.SetParentFrames();
             await store.SetPrimaryTableNameAsync("leave");
             _queries.Clear();
@@ -89,7 +89,7 @@ namespace AxPeg.Tests
         public async Task LoadTrans_BuildsTheLoadQueriesFromTheDefinition()
         {
             SeedLeave();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             await store.LoadTransAsync(101);
 
@@ -107,7 +107,7 @@ namespace AxPeg.Tests
         {
             SeedLeave();
             StructDef def = LeaveForm();
-            StoreData store = await CreateStore(def);
+            FormDataStore store = await CreateStore(def);
 
             await store.LoadTransAsync(101);
 
@@ -137,9 +137,9 @@ namespace AxPeg.Tests
         public async Task LoadTrans_WithoutAPrimaryRowRaises()
         {
             SeedLeave(withHeader: false);
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.LoadTransAsync(101));
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.LoadTransAsync(101));
 
             Assert.Equal("Data stored in leave is improper. Cannot load transaction", error.Message);
             Assert.Equal("docno", store.StructDef.Flds[0].FieldName);
@@ -153,9 +153,9 @@ namespace AxPeg.Tests
             StructDef def = LeaveForm();
             def.Flds[3].CField = "docno";
             _tables["from LEAVE a"].Rows[0]["docno"] = "x; drop table leave";
-            StoreData store = await CreateStore(def);
+            FormDataStore store = await CreateStore(def);
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.LoadTransAsync(101));
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.LoadTransAsync(101));
 
             Assert.StartsWith("Unable to load. SQL : Select EMPNAME from x; drop table leave.EMPLOYEE", error.Message);
             Assert.DoesNotContain(_queries, sql => sql.Contains("drop table"));
@@ -165,7 +165,7 @@ namespace AxPeg.Tests
         public async Task LoadTransForWeb_ReadsEachTableOnceAndRecordsCalculatedFrames()
         {
             SeedLeave();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             await store.LoadTransForWebAsync(101);
 
@@ -181,7 +181,7 @@ namespace AxPeg.Tests
         public async Task LoadChildTrans_ReadsBySourceIdAndMapThenResetsTheMap()
         {
             SeedLeave();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.ChildTrans = true;
 
             await store.LoadChildTransAsync("lvmap", 55);
@@ -197,7 +197,7 @@ namespace AxPeg.Tests
         public async Task LoadTrackDetails_ReadsTrackedFieldsOnlyWhenTracking()
         {
             SeedLeave();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             await store.LoadTrackDetailsAsync();
             Assert.Empty(_queries);
@@ -216,7 +216,7 @@ namespace AxPeg.Tests
             StructDef def = LeaveForm();
             def.IsPegAttached = true;
             def.IsAmendmentEnabled = true;
-            StoreData store = await CreateStore(def);
+            FormDataStore store = await CreateStore(def);
             bool amendFetched = false;
             var peg = new Mock<IAxPegEngine>();
             peg.Setup(p => p.FetchAmendForLoadDataAsync(It.IsAny<AxPeg.Services.Peg.PegContext>())).Callback(() => amendFetched = true).Returns(Task.CompletedTask);

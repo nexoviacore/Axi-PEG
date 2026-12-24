@@ -75,7 +75,7 @@ namespace AxPeg.Tests
             });
             _db.Setup(d => d.ExecuteNonQueryAsync(It.IsAny<string>())).Callback((string sql) => _sql.Add(sql)).ReturnsAsync(1);
 
-            var store = new StoreData(_db.Object, runtime.Object, ArmStructDefMapper.ToStoreStructDef(arm, "gm"), "gm") { UserName = "u" };
+            var store = new FormDataStore(_db.Object, runtime.Object, ArmStructDefMapper.ToStoreStructDef(arm, "gm"), "gm") { UserName = "u" };
             store.SetParentFrames();
             await store.SetPrimaryTableNameAsync("hdr");
             var session = new ArmFormSession("gm", arm, parser, validate, store, _db.Object);
@@ -114,7 +114,7 @@ namespace AxPeg.Tests
                 left.Remove(n);
             }
 
-            var ctx = new AxAmendContext { StoreData = session.Store, DBCall = session };
+            var ctx = new AxAmendContext { FormDataStore = session.Store, DBCall = session };
             foreach (var rec in session.Store.FieldList)
             {
                 int n = (int)rec.RecordId - 100;

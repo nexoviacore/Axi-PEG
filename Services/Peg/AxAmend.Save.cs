@@ -27,7 +27,7 @@ namespace AxPeg.Services.Peg
         private static void StoreFieldList(AxAmendContext ctx)
         {
             Log.Debug("Storing Fieldlist");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
             string deletedRows = string.Empty;
             string deletedDcs = string.Empty;
 
@@ -44,7 +44,7 @@ namespace AxPeg.Services.Peg
                 ParseDelRowsXml(ctx.DelRowsNode, deleteRowLists);
             }
 
-            DelphiList.QuickSort(store.FieldList, StoreData.SortFieldListLoad);
+            DelphiList.QuickSort(store.FieldList, FormDataStore.SortFieldListLoad);
 
             // The changed rows are not known here (the values came from the client), so the
             // row each field had before the deletes is worked out from the dc and row list.
@@ -261,13 +261,13 @@ namespace AxPeg.Services.Peg
         {
             Log.Debug("Storing RecordId lists");
             ctx.RecordIdList.Clear();
-            ctx.RecordIdList.AddRange(ctx.StoreData!.RecordIdList);
+            ctx.RecordIdList.AddRange(ctx.FormDataStore!.RecordIdList);
         }
 
         /// <summary>
         /// WriteStringList: writes the list's text (each line followed by CRLF) to the memo
         /// column <paramref name="fieldName"/>; an empty list writes nothing. The Pascal bound the
-        /// text to a memo parameter; here it is a memo literal (see StoreData.MemoLiteral).
+        /// text to a memo parameter; here it is a memo literal (see FormDataStore.MemoLiteral).
         /// </summary>
         private async Task WriteStringListAsync(string fieldName, string table, string where, List<string>? list)
         {
@@ -283,7 +283,7 @@ namespace AxPeg.Services.Peg
                 return;
             }
 
-            string sql = "UPDATE " + table + " SET " + fieldName + " = " + StoreData.MemoLiteral(await DbTypeAsync(), text) + " WHERE " + where;
+            string sql = "UPDATE " + table + " SET " + fieldName + " = " + FormDataStore.MemoLiteral(await DbTypeAsync(), text) + " WHERE " + where;
             await ExecAsync(sql);
         }
 
@@ -300,7 +300,7 @@ namespace AxPeg.Services.Peg
         private async Task PushDataIntoAxAmendAsync(AxAmendContext ctx)
         {
             Log.Debug("PushDataIntoAxAmend starts.");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
             try
             {
                 string amendNo = await GenIdAsync();

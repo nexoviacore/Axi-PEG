@@ -20,7 +20,7 @@ namespace AxPeg.Services.FormRuntime
     /// <item>TStructDef → ARM <c>AxStructDef.StructDef</c> (read from the form definition in the database),</item>
     /// <item>TEval / TProfitEval → ARM <c>AxParserApp.AxParser</c>,</item>
     /// <item>field validation and expressions → ARM <c>AxValidate.Validate</c>,</item>
-    /// <item>load and save → the ported TStoreData (<see cref="StoreData"/>), on AxPeg's connection.</item>
+    /// <item>load and save → the ported TStoreData (<see cref="FormDataStore"/>), on AxPeg's connection.</item>
     /// </list>
     /// The ARM libraries are referenced read-only; nothing in them is changed.
     /// </summary>
@@ -92,8 +92,8 @@ namespace AxPeg.Services.FormRuntime
             }
 
             StructDef storeDef = ArmStructDefMapper.ToStoreStructDef(arm, transId);
-            IStoreDataMDMap? mdMap = arm.MdMaps is { Count: > 0 } ? new ArmStoreDataMDMap(arm, utils._dbHelper) : null;
-            var store = new StoreData(_db, _runtime, storeDef, transId, mdMap: mdMap)
+            IFormDataStoreMDMap? mdMap = arm.MdMaps is { Count: > 0 } ? new ArmFormDataStoreMDMap(arm, utils._dbHelper) : null;
+            var store = new FormDataStore(_db, _runtime, storeDef, transId, mdMap: mdMap)
             {
                 UserName = ArmAxpertRuntime.FormUser(ctx),
                 SDEvaluateExpr = expression =>

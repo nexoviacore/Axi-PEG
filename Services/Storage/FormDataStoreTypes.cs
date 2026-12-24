@@ -67,7 +67,7 @@ namespace AxPeg.Services.Storage
     /// TMDMap (uMDMap, not in PegModulesPascal): the map definitions that post a transaction's
     /// rows into other transactions. TStoreData assigned its callbacks before each call.
     /// </summary>
-    public interface IStoreDataMDMap
+    public interface IFormDataStoreMDMap
     {
         string CompanyName { get; set; }
 
@@ -86,7 +86,7 @@ namespace AxPeg.Services.Storage
     /// record id in RecordIdList entries: SetParentDocId reads the table name from column 24,
     /// after a 3-character frame, a 5-character row and the record id, so the width is 15.
     /// </summary>
-    public sealed class StoreDataSettings
+    public sealed class FormDataStoreSettings
     {
         /// <summary>gf.isservice: the store data runs inside the web service (tracks inserted/deleted rows).</summary>
         public bool IsService { get; set; } = true;
@@ -187,13 +187,13 @@ namespace AxPeg.Services.Storage
     }
 
     /// <summary>EDataBaseError raised by the store data.</summary>
-    public sealed class StoreDataException : Exception
+    public sealed class FormDataStoreException : Exception
     {
-        public StoreDataException(string message) : base(message)
+        public FormDataStoreException(string message) : base(message)
         {
         }
 
-        public StoreDataException(string message, Exception inner) : base(message, inner)
+        public FormDataStoreException(string message, Exception inner) : base(message, inner)
         {
         }
     }

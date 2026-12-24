@@ -13,7 +13,7 @@ namespace AxPeg.Tests
     /// change history. Queries are answered from in-memory tables (a key mapped to null makes
     /// the query fail) and every statement is recorded.
     /// </summary>
-    public class StoreDataDeleteTests
+    public class FormDataStoreDeleteTests
     {
         private readonly List<string> _sql = new();
         private readonly Mock<IAxPegRepository> _db = new();
@@ -48,7 +48,7 @@ namespace AxPeg.Tests
             return table;
         }
 
-        private async Task<StoreData> CreateStore()
+        private async Task<FormDataStore> CreateStore()
         {
             _tables.TryAdd("from leave where leaveid=", () => Table(new[] { "leaveid", "docno", "remarks", "amount" }));
             var runtime = new Mock<IAxRuntime>();
@@ -69,7 +69,7 @@ namespace AxPeg.Tests
             _db.Setup(d => d.ExecuteNonQueryAsync(It.IsAny<string>()))
                 .Callback((string sql) => _sql.Add(sql))
                 .ReturnsAsync(1);
-            var store = new StoreData(_db.Object, runtime.Object, LeaveForm(), "lvreq") { UserName = "asha" };
+            var store = new FormDataStore(_db.Object, runtime.Object, LeaveForm(), "lvreq") { UserName = "asha" };
             store.SetParentFrames();
             await store.SetPrimaryTableNameAsync("leave");
             store.SetFieldValue("docno", "c", "leave", "LV0003", "LV0003", 1, 0, 0, 1, 101, false);
@@ -86,7 +86,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task DeleteTrans_DeletesEachTableOnceByThePrimaryId()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             await store.DeleteTransAsync(0);
 
@@ -102,25 +102,25 @@ namespace AxPeg.Tests
         [Fact]
         public async Task DeleteTrans_ValidatesTheDeleteControlAndExport()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.DataValidate = true;
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.DeleteTransAsync(101));
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.DeleteTransAsync(101));
             Assert.Equal("Invalid control field", error.Message);
             Assert.Equal("Invalid value in delete control field", store.CanDeleteTrans());
 
             store.SetFieldValue("canDelete", "c", "", "f", "", 1, 0, 0, 1, 0, false);
-            error = await Assert.ThrowsAsync<StoreDataException>(() => store.DeleteTransAsync(101));
+            error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.DeleteTransAsync(101));
             Assert.Equal("Deleting this document is not allowed.", error.Message);
 
             store.GetFieldRec("canDelete", 1)!.Value = "Leave already availed";
-            error = await Assert.ThrowsAsync<StoreDataException>(() => store.DeleteTransAsync(101));
+            error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.DeleteTransAsync(101));
             Assert.Equal("Leave already availed", error.Message);
             Assert.Equal("Leave already availed", store.CanDeleteTrans());
 
             store.GetFieldRec("canDelete", 1)!.Value = "T";
             store.SetFieldValue("axp_parentcontrol", "n", "", "2", "", 1, 0, 0, 1, 0, false);
-            error = await Assert.ThrowsAsync<StoreDataException>(() => store.DeleteTransAsync(101));
+            error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.DeleteTransAsync(101));
             Assert.Equal("Transaction has been exported. Cannot Delete/Cancel.", error.Message);
             Assert.Empty(Writes());
         }
@@ -129,7 +129,7 @@ namespace AxPeg.Tests
         public async Task CancelTrans_MarksEachTableCancelledAndSkipsATableWithoutCancelColumns()
         {
             _tables["select cancel,cancelremarks,username,modifiedon from leavedays"] = null;
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.ModifiedOn = "05/03/2026";
 
             await store.CancelTransAsync("duplicate");
@@ -147,9 +147,9 @@ namespace AxPeg.Tests
         public async Task CancelTrans_FailsWhenNoTableWasCancelled()
         {
             _tables["select cancel,cancelremarks,username,modifiedon from"] = null;
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.CancelTransAsync("duplicate"));
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.CancelTransAsync("duplicate"));
 
             Assert.Equal("Error in cancellation. \rcolumn \"cancel\" does not exist", error.Message);
             Assert.False(store.CancelledTrans);
@@ -158,13 +158,13 @@ namespace AxPeg.Tests
         [Fact]
         public async Task CancelTrans_IsRefusedWhilePegTasksAreActive()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.StructDef.IsPegAttached = true;
             var peg = new Mock<IAxPegEngine>();
             peg.Setup(p => p.IsPegActiveTaskExistsAsync(It.IsAny<AxPeg.Services.Peg.PegContext>(), It.IsAny<string>())).ReturnsAsync(true);
             store.AxPeg = peg.Object;
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.CancelTransAsync("duplicate"));
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.CancelTransAsync("duplicate"));
             Assert.StartsWith("Cancelling this transaction is not allowed.This transaction is attached to PEG", error.Message);
 
             store.AxPeg = null;
@@ -174,7 +174,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task MakeList_RecordsChangedTrackedFieldsAndSaveHistoryToTableWritesTheMemo()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.TrackChanges = true;
             store.StructDef.TrackAllFields = true;
             _tables["select max(modno)"] = () => Table(new[] { "cnt" }, new object?[] { "2" });
@@ -203,7 +203,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task PrepareHistoryDetails_WritesOneRowPerChangedTrackedField()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.TrackChanges = true;
             store.TrackFieldsList.Add("days");
             store.TrackFieldsList.Add("amount");
@@ -218,7 +218,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task CancelRemarks_GoToTheMemoWhenTheHistoryHasNoFieldRows()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.TrackChanges = true;
 
             await store.SaveCancelRemarksToHistotyTableAsync(true, "duplicate");
@@ -232,7 +232,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task IsTransChanged_ComparesValuesOfTheSameNameAndRow()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             Assert.False(store.IsTransChanged());
             Assert.True(store.IsTransRecord("LEAVEDAYS", 501));
             Assert.False(store.IsTransRecord("leave", 501));
@@ -241,14 +241,14 @@ namespace AxPeg.Tests
         [Fact]
         public void TextLinesAndMemoLiteral_FollowTStringListAndOracleLimits()
         {
-            Assert.Empty(StoreData.TextLines(string.Empty));
-            Assert.Equal(new[] { "a", "", "b" }, StoreData.TextLines("a\r\n\nb\r\n"));
-            Assert.Equal(new[] { "a", "b" }, StoreData.TextLines("a\rb"));
+            Assert.Empty(FormDataStore.TextLines(string.Empty));
+            Assert.Equal(new[] { "a", "", "b" }, FormDataStore.TextLines("a\r\n\nb\r\n"));
+            Assert.Equal(new[] { "a", "b" }, FormDataStore.TextLines("a\rb"));
 
-            string memo = StoreData.MemoLiteral("oracle", new string('x', 2500));
+            string memo = FormDataStore.MemoLiteral("oracle", new string('x', 2500));
             Assert.Equal(3, memo.Split(" || ").Length);
             Assert.StartsWith("TO_CLOB('xxx", memo);
-            Assert.Equal("'it''s'", StoreData.MemoLiteral("postgre", "it's"));
+            Assert.Equal("'it''s'", FormDataStore.MemoLiteral("postgre", "it's"));
         }
     }
 }

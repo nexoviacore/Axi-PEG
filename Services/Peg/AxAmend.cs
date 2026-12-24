@@ -41,7 +41,7 @@ namespace AxPeg.Services.Peg
             Log.Debug("AxAmend/SaveAmend starts...");
             var ctx = new AxAmendContext
             {
-                StoreData = pegContext.StoreDataObject,
+                FormDataStore = pegContext.FormDataStoreObject,
                 ParserVarList = pegContext.GetParserVarList,
                 ParserGetVarValue = pegContext.GetParserVarValue,
                 DelRowsNode = pegContext.DelRowsNode,
@@ -49,7 +49,7 @@ namespace AxPeg.Services.Peg
                 SessionId = pegContext.SessionId,
             };
 
-            if (ctx.StoreData == null)
+            if (ctx.FormDataStore == null)
             {
                 Log.Debug("AxAmend/SaveAmend StoreData not assigned.");
                 return;
@@ -86,7 +86,7 @@ namespace AxPeg.Services.Peg
 
                 var ctx = new AxAmendContext
                 {
-                    StoreData = dbCall.Store,
+                    FormDataStore = dbCall.Store,
                     DBCall = dbCall,
                     ParserVarList = dbCall.ParserVariables,
                     ParserGetVarValue = dbCall.GetVarValue,
@@ -108,7 +108,7 @@ namespace AxPeg.Services.Peg
         private async Task AcceptAmendCoreAsync(AxAmendContext ctx)
         {
             Log.Debug("AxAmend/AcceptAmend starts...");
-            if (ctx.StoreData == null)
+            if (ctx.FormDataStore == null)
             {
                 Log.Debug("AxAmend/AcceptAmend StoreData not assigned.");
                 return;

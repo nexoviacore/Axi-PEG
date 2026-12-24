@@ -33,7 +33,7 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 | Port uXSMTP (mail) | Mail only logs and returns '' | #22, #13 |
 | Port `CheckForAccess` | Form access is unchecked | #18 |
 | Verify form runtime value formats and save-result JSON | Built on ARM, not compared | #19 |
-| Assign `StoreData.AxPeg` in the form runtime (PEG start on save, SaveAmend) | Depends on the B7 decision | #20 |
+| Assign `FormDataStore.AxPeg` in the form runtime (PEG start on save, SaveAmend) | Depends on the B7 decision | #20 |
 | Wire the PEG V2 engine into the save path | Ported, not wired | #6 |
 | Session check: licence check, password/seed logins, legacy error text | Rebuilt on Redis; parity deviations recorded | #16 |
 | Legacy `ASBPegRest.dll/datasnap/rest/TASBPeg` route alias for ARM | Not started | #25 |

@@ -10,7 +10,7 @@ namespace AxPeg.Services.Storage
     /// The rows of TStoreData: grid row counts, inserting and deleting rows (with their popup
     /// sub-grid rows), and the RowList maps between screen, page and store data row numbers.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         // ---- Counting rows --------------------------------------------------------------------
 

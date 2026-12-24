@@ -17,14 +17,14 @@ namespace AxPeg.Services.Storage
     ///
     /// Method names follow the Pascal routines so each can be compared with its source.
     /// </summary>
-    public sealed partial class StoreData : PegSqlBase
+    public sealed partial class FormDataStore : PegSqlBase
     {
-        public StoreData(IAxPegRepository db, IAxRuntime runtime, StructDef structDef, string transId,
-            StoreDataSettings? settings = null, IStoreDataMDMap? mdMap = null)
+        public FormDataStore(IAxPegRepository db, IAxRuntime runtime, StructDef structDef, string transId,
+            FormDataStoreSettings? settings = null, IFormDataStoreMDMap? mdMap = null)
             : base(db, runtime)
         {
             StructDef = structDef;
-            Settings = settings ?? new StoreDataSettings();
+            Settings = settings ?? new FormDataStoreSettings();
             MDMap = mdMap;
             CompanyName = structDef.SchemaName;
 
@@ -35,10 +35,10 @@ namespace AxPeg.Services.Storage
         }
 
         public StructDef StructDef { get; }
-        public StoreDataSettings Settings { get; }
+        public FormDataStoreSettings Settings { get; }
 
         /// <summary>MDMap: the map definitions of the transaction; null when it has none.</summary>
-        public IStoreDataMDMap? MDMap { get; set; }
+        public IFormDataStoreMDMap? MDMap { get; set; }
 
         // ---- Lists ------------------------------------------------------------------------
 

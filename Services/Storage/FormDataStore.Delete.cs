@@ -11,7 +11,7 @@ namespace AxPeg.Services.Storage
     /// Delete and cancel routines of TStoreData: DeleteTrans, CanDeleteTrans, IsTransRecord,
     /// CancelTrans, CanCancelTransaction and IsTransChanged.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         /// <summary>
         /// CanDeleteTrans: '' when the delete control field allows the delete; otherwise the
@@ -61,7 +61,7 @@ namespace AxPeg.Services.Storage
             {
                 if (Approval > ApprovalNo)
                 {
-                    throw new StoreDataException("EntryDoc has been approved by higher authority. Cannot delete");
+                    throw new FormDataStoreException("EntryDoc has been approved by higher authority. Cannot delete");
                 }
 
                 if (DeleteControl != string.Empty)
@@ -70,18 +70,18 @@ namespace AxPeg.Services.Storage
                     int kf = GetFieldIndex(DeleteControl, 1);
                     if (kf == -1)
                     {
-                        throw new StoreDataException("Invalid control field");
+                        throw new FormDataStoreException("Invalid control field");
                     }
 
                     string value = FieldList[kf].Value.ToLowerInvariant();
                     if (value == "f")
                     {
-                        throw new StoreDataException("Deleting this document is not allowed.");
+                        throw new FormDataStoreException("Deleting this document is not allowed.");
                     }
 
                     if (value != "t")
                     {
-                        throw new StoreDataException(FieldList[kf].Value);
+                        throw new FormDataStoreException(FieldList[kf].Value);
                     }
                 }
 
@@ -139,7 +139,7 @@ namespace AxPeg.Services.Storage
             if (StructDef.IsPegAttached && !await CanCancelTransactionAsync())
             {
                 Log.Debug(">>This transaction is attached to PEG and has active tasks. To cancel the transaction, the initiator must withdraw the process.");
-                throw new StoreDataException("Cancelling this transaction is not allowed." +
+                throw new FormDataStoreException("Cancelling this transaction is not allowed." +
                     "This transaction is attached to PEG and has active tasks. To cancel the transaction, the initiator must withdraw the process.");
             }
 
@@ -152,12 +152,12 @@ namespace AxPeg.Services.Storage
                     int kf = GetFieldIndex(DeleteControl, 1);
                     if (kf == -1)
                     {
-                        throw new StoreDataException("Invalid control field");
+                        throw new FormDataStoreException("Invalid control field");
                     }
 
                     if (FieldList[kf].Value.ToLowerInvariant() != "t")
                     {
-                        throw new StoreDataException("Cancelling this document is not allowed.");
+                        throw new FormDataStoreException("Cancelling this document is not allowed.");
                     }
                 }
 
@@ -224,7 +224,7 @@ namespace AxPeg.Services.Storage
 
             if (delTabs == string.Empty)
             {
-                throw new StoreDataException("Error in cancellation. " + "\r" + emsg);
+                throw new FormDataStoreException("Error in cancellation. " + "\r" + emsg);
             }
 
             if (MDMap != null)
@@ -253,7 +253,7 @@ namespace AxPeg.Services.Storage
 
             if (PrimaryTableId > 0 && ParentControl == 2 && !ChildTrans)
             {
-                throw new StoreDataException("Transaction has been exported. Cannot Delete/Cancel.");
+                throw new FormDataStoreException("Transaction has been exported. Cannot Delete/Cancel.");
             }
         }
 

@@ -7,7 +7,7 @@ using static AxPeg.Services.Peg.PegLegacy;
 namespace AxPeg.Services.Storage
 {
     /// <summary>The field records of TStoreData: submitting, finding and reading values.</summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         // ---- Sort orders ------------------------------------------------------------------
 

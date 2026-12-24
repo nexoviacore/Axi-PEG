@@ -10,7 +10,7 @@ namespace AxPeg.Tests
     /// <summary>
     /// Smoke tests for the uStoredata 2.pas port, group 1: the in-memory field and row store.
     /// </summary>
-    public class StoreDataTests
+    public class FormDataStoreTests
     {
         private readonly List<string> _queries = new();
         private readonly Mock<IAxPegRepository> _db = new();
@@ -34,7 +34,7 @@ namespace AxPeg.Tests
             return def;
         }
 
-        private StoreData CreateStore(StructDef? def = null, IStoreDataMDMap? mdMap = null)
+        private FormDataStore CreateStore(StructDef? def = null, IFormDataStoreMDMap? mdMap = null)
         {
             _db.Setup(d => d.GetDbTypeAsync()).ReturnsAsync("postgre");
             _db.Setup(d => d.ExecuteQueryAsync(It.IsAny<string>()))
@@ -47,12 +47,12 @@ namespace AxPeg.Tests
                     probe.Columns.Add("UserName");
                     return probe;
                 });
-            var store = new StoreData(_db.Object, Mock.Of<IAxRuntime>(), def ?? LeaveForm(), "lvreq", new StoreDataSettings(), mdMap);
+            var store = new FormDataStore(_db.Object, Mock.Of<IAxRuntime>(), def ?? LeaveForm(), "lvreq", new FormDataStoreSettings(), mdMap);
             store.SetParentFrames();
             return store;
         }
 
-        private static async Task<StoreData> WithPrimaryTable(StoreData store)
+        private static async Task<FormDataStore> WithPrimaryTable(FormDataStore store)
         {
             await store.SetPrimaryTableNameAsync("leave");
             return store;
@@ -61,7 +61,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task SetPrimaryTableName_ProbesTheAuditColumns()
         {
-            StoreData store = await WithPrimaryTable(CreateStore());
+            FormDataStore store = await WithPrimaryTable(CreateStore());
 
             Assert.Equal("select * from leave where leaveid=0", _queries.Single());
             Assert.True(store.IsCreatedOnDefined);
@@ -73,7 +73,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task SubmitValue_StoresRecordsWithTableFlagsAndNumberRules()
         {
-            StoreData store = await WithPrimaryTable(CreateStore());
+            FormDataStore store = await WithPrimaryTable(CreateStore());
 
             store.SubmitValue("docno", 5, "LV-1", "", 0, 0, 0);
             store.SubmitValue("days", 2, "1,200.5", "", 0, 0, 0);
@@ -98,7 +98,7 @@ namespace AxPeg.Tests
         [Fact]
         public void SubmitValue_KeepsUnknownFieldsOnlyForTableIds()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
 
             store.SubmitValue("leavedaysid", 1, "77", "", 0, 0, 0);
             store.SubmitValue("unknown", 1, "x", "", 0, 0, 0);
@@ -110,7 +110,7 @@ namespace AxPeg.Tests
         [Fact]
         public void SetFieldValue_ClearsDatesUpTo1900AndRejectsInvalidDates()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
 
             store.SubmitValue("fromdate", 1, "01/01/1900", "", 0, 0, 0);
             Assert.Equal(string.Empty, store.GetFieldValue("fromdate", 1));
@@ -124,8 +124,8 @@ namespace AxPeg.Tests
         [Fact]
         public async Task DeleteRow_MarksTheRowAndItsSubGridRowsAndTellsTheMap()
         {
-            var mdMap = new Mock<IStoreDataMDMap>();
-            StoreData store = await WithPrimaryTable(CreateStore(mdMap: mdMap.Object));
+            var mdMap = new Mock<IFormDataStoreMDMap>();
+            FormDataStore store = await WithPrimaryTable(CreateStore(mdMap: mdMap.Object));
             store.SetFieldValue("days", "n", "leavedays", "1", "", 1, 0, 0, 2, 501, false);
             store.SetFieldValue("days", "n", "leavedays", "2", "", 2, 0, 0, 2, 502, false);
             store.SetFieldValue("days", "n", "leavedays", "3", "", 3, 0, 0, 2, 503, false);
@@ -153,7 +153,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task DeleteRow_WithInit_RecordsTheWholeFrame()
         {
-            StoreData store = await WithPrimaryTable(CreateStore());
+            FormDataStore store = await WithPrimaryTable(CreateStore());
             store.SetFieldValue("days", "n", "leavedays", "1", "", 1, 0, 0, 2, 0, false);
             store.InsDelRows.Clear();
 
@@ -166,7 +166,7 @@ namespace AxPeg.Tests
         [Fact]
         public void InsertFrameRow_MovesRowsAndPopupParents()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.SetFieldValue("days", "n", "leavedays", "1", "", 1, 0, 0, 2, 0, false);
             store.SetFieldValue("days", "n", "leavedays", "2", "", 2, 0, 0, 2, 0, false);
             store.SetFieldValue("slot", "c", "leaveslots", "AM", "", 1, 0, 0, 3, 0, false);
@@ -182,13 +182,13 @@ namespace AxPeg.Tests
         [Fact]
         public void SortFieldListLoad_OrdersByFrameRowAndFieldOrder()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.SetFieldValue("remark", "c", "leavedays", "r2", "", 2, 0, 0, 2, 0, false);
             store.SetFieldValue("days", "n", "leavedays", "2", "", 2, 0, 0, 2, 0, false);
             store.SetFieldValue("docno", "c", "leave", "LV", "", 1, 0, 0, 1, 0, false);
             store.SetFieldValue("days", "n", "leavedays", "1", "", 1, 0, 0, 2, 0, false);
 
-            DelphiList.QuickSort(store.FieldList, StoreData.SortFieldListLoad);
+            DelphiList.QuickSort(store.FieldList, FormDataStore.SortFieldListLoad);
 
             Assert.Equal(new[] { "docno", "days", "days", "remark" }, store.FieldList.Select(rec => rec.FieldName));
             Assert.Equal(new[] { 1, 1, 2, 2 }, store.FieldList.Select(rec => rec.RowNo));
@@ -197,7 +197,7 @@ namespace AxPeg.Tests
         [Fact]
         public void RecordIdList_ReadsTheFixedWidthEntries()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.RecordIdList.Add("2  " + "3    " + "1234567890123  " + "leavedays");
 
             store.SetParentDocId("leavedays", 3);
@@ -211,7 +211,7 @@ namespace AxPeg.Tests
         [Fact]
         public void SetCurrencyDec_AppliesDecimalsAndRejectsTooMany()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             var refreshed = new List<string>();
             store.RefreshCurrencyFld = field => refreshed.Add(field.FieldName);
 
@@ -230,7 +230,7 @@ namespace AxPeg.Tests
         [Fact]
         public void GetBreakupCumilation_SumsLiveSubGridRows()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.SetFieldValue("hours", "n", "leaveslots", "1.5", "", 1, 0, 0, 3, 0, false);
             store.SetFieldValue("hours", "n", "leaveslots", "2", "", 2, 0, 0, 3, 0, false);
             store.SetFieldValue("hours", "c", "leaveslots", "", "", 3, 0, 0, 3, 0, false);
@@ -249,7 +249,7 @@ namespace AxPeg.Tests
         [Fact]
         public void RowMaps_InsertDeleteAndTranslate()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.AddRowRec(2, 0, 1, 1, 0);
             store.AddRowRec(2, 1, 2, 2, 0);
             store.InsertRowRec(2, 1, 5, 5, 0);
@@ -268,7 +268,7 @@ namespace AxPeg.Tests
         [Fact]
         public void GetFieldData_ServesPseudoFieldsAndFallsBackToRowOne()
         {
-            StoreData store = CreateStore();
+            FormDataStore store = CreateStore();
             store.NewTrans = true;
             store.SetFieldValue("docno", "c", "leave", "LV-1", "", 1, 0, 0, 1, 0, false);
             var data = new FieldData();

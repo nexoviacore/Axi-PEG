@@ -12,7 +12,7 @@ namespace AxPeg.Tests
     /// links and image helpers. Queries are answered from in-memory tables and every
     /// statement is recorded.
     /// </summary>
-    public class StoreDataSaveTests
+    public class FormDataStoreSaveTests
     {
         private readonly List<string> _sql = new();
         private readonly Mock<IAxPegRepository> _db = new();
@@ -56,7 +56,7 @@ namespace AxPeg.Tests
             _tables["and activesequence = 't'"] = () => Table(new[] { "lastno", "prefixfield", "prefix", "noofdigits" }, new object?[] { 7m, null, "LV", 4m });
         }
 
-        private async Task<StoreData> CreateStore(StructDef? def = null)
+        private async Task<FormDataStore> CreateStore(StructDef? def = null)
         {
             var runtime = new Mock<IAxRuntime>();
             runtime.Setup(r => r.GenerateIdAsync()).ReturnsAsync(() => (_nextId++).ToString());
@@ -71,7 +71,7 @@ namespace AxPeg.Tests
             _db.Setup(d => d.ExecuteNonQueryAsync(It.IsAny<string>()))
                 .Callback((string sql) => _sql.Add(sql))
                 .ReturnsAsync(1);
-            var store = new StoreData(_db.Object, runtime.Object, def ?? LeaveForm(), "lvreq") { UserName = "asha" };
+            var store = new FormDataStore(_db.Object, runtime.Object, def ?? LeaveForm(), "lvreq") { UserName = "asha" };
             store.SetParentFrames();
             await store.SetPrimaryTableNameAsync("leave");
             _sql.Clear();
@@ -82,7 +82,7 @@ namespace AxPeg.Tests
         public async Task StoreTrans_InsertsANewTransactionWithAutoNumberAndGridRows()
         {
             SeedTables();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.NewTrans = true;
             store.SubmitValue("docno", 1, "", "", 0, 0, 0);
             store.SubmitValue("remarks", 1, "family", "", 0, 0, 0);
@@ -116,7 +116,7 @@ namespace AxPeg.Tests
         public async Task StoreTrans_UpdatesAnExistingTransactionAndDeletesRemovedRows()
         {
             SeedTables();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.SetFieldValue("docno", "c", "leave", "LV0003", "LV0003", 1, 0, 0, 1, 101, false);
             store.SetFieldValue("remarks", "c", "leave", "changed", "old", 1, 0, 0, 1, 101, false);
             store.SetFieldValue("days", "n", "leavedays", "1", "1", 1, 0, 0, 2, 501, false);
@@ -141,17 +141,17 @@ namespace AxPeg.Tests
         public async Task StoreTrans_ValidatesApprovalAndTheControlField()
         {
             SeedTables();
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.SetFieldValue("canSave", "c", "", "Leave balance is not enough", "", 1, 0, 0, 1, 0, false);
             store.DataValidate = true;
             store.ControlField = "canSave";
 
-            var error = await Assert.ThrowsAsync<StoreDataException>(() => store.StoreTransAsync());
+            var error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.StoreTransAsync());
             Assert.Equal("Leave balance is not enough", error.Message);
 
             store.Approval = 3;
             store.ApprovalNo = 1;
-            error = await Assert.ThrowsAsync<StoreDataException>(() => store.StoreTransAsync());
+            error = await Assert.ThrowsAsync<FormDataStoreException>(() => store.StoreTransAsync());
             Assert.Equal("Transaction has been approved by higher authority. Cannot change", error.Message);
             Assert.DoesNotContain(_sql, sql => sql.StartsWith("INSERT", StringComparison.Ordinal) || sql.StartsWith("UPDATE", StringComparison.Ordinal));
         }
@@ -163,7 +163,7 @@ namespace AxPeg.Tests
             int lastNo = 7;
             _tables["and activesequence = 't'"] = () => Table(new[] { "lastno", "prefixfield", "prefix", "noofdigits" }, new object?[] { lastNo++, null, "LV", 4 });
             _tables["select docno from leave where docno = 'lv0007'"] = () => Table(new[] { "docno" }, new object?[] { "LV0007" });
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.NewTrans = true;
             store.SubmitValue("docno", 1, "", "", 0, 0, 0);
 
@@ -179,7 +179,7 @@ namespace AxPeg.Tests
             SeedTables();
             StructDef def = LeaveForm();
             def.Flds.Add(new StructField { FieldName = "dept", FrameNo = 1, TableName = "leave", DataType = "c", OrderNo = 4 });
-            StoreData store = await CreateStore(def);
+            FormDataStore store = await CreateStore(def);
             store.SetFieldValue("dept", "c", "leave", "HR", "", 1, 0, 0, 1, 0, false);
             string refreshed = string.Empty;
             store.RefreshAutoGen = (field, value) => { refreshed = field + "=" + value; return string.Empty; };
@@ -196,7 +196,7 @@ namespace AxPeg.Tests
         {
             SeedTables();
             _tables["lower(prefix)='hr'"] = () => Table(new[] { "LASTNO", "PREFIX", "NOOFDIGITS" }, new object?[] { 12m, "HR", 3m });
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             string number = await store.GetPrefixFieldValueAsync("docno", ":HR", "lvreq", false, 4);
 
@@ -209,7 +209,7 @@ namespace AxPeg.Tests
         public async Task TreeLinks_AddTheRecordUnderEveryAncestorOfItsParent()
         {
             _tables["where child=7"] = () => Table(new[] { "parent" }, new object?[] { 1m }, new object?[] { 3m });
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
 
             await store.AddTreeLinkAsync("depttree", 9, 7);
             await store.DelTreeLinkAsync("depttree", 9);
@@ -226,10 +226,10 @@ namespace AxPeg.Tests
         [Fact]
         public void ImageAndNoAutoGenHelpers_KeepThePascalQuirks()
         {
-            Assert.Equal("a.jpg,b.jpg", StoreData.GetString(" a.jpg,b.jpg "));
-            Assert.Equal(1, StoreData.CountNumberOfAt("@x,1(a)"));
-            Assert.Equal(0, StoreData.CountNumberOfAt("abc@"));
-            Assert.Equal("rest", StoreData.GetString("@t,5(a.jpg) rest"));
+            Assert.Equal("a.jpg,b.jpg", FormDataStore.GetString(" a.jpg,b.jpg "));
+            Assert.Equal(1, FormDataStore.CountNumberOfAt("@x,1(a)"));
+            Assert.Equal(0, FormDataStore.CountNumberOfAt("abc@"));
+            Assert.Equal("rest", FormDataStore.GetString("@t,5(a.jpg) rest"));
         }
     }
 }

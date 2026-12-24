@@ -39,7 +39,7 @@ namespace AxPeg.Services.Peg
         private async Task LoadDataFromAxAmendAsync(AxAmendContext ctx)
         {
             Log.Debug("LoadDataFromAxAmend starts.");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
 
             // AmendedBy may not be required in filter
             string where = " Where PrimaryRecordid= " + Q(FloatToStr(store.LastSavedRecordId)) +
@@ -104,7 +104,7 @@ namespace AxPeg.Services.Peg
         private async Task ReStoreFieldListAsync(AxAmendContext ctx)
         {
             Log.Debug("AxAmend/ReStoreFieldList starts...");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
             IAxAmendFormSession dbCall = ctx.DBCall
                 ?? throw new InvalidOperationException("AxAmend/ReStoreFieldList DBCall not assigned.");
 
@@ -240,7 +240,7 @@ namespace AxPeg.Services.Peg
             Log.Debug("PrepareNewMaxRowsList starts...");
             if (ctx.DBCall != null)
             {
-                StoreData store = ctx.DBCall.Store;
+                FormDataStore store = ctx.DBCall.Store;
                 ctx.DBCall.NewMaxRows.Clear();
                 for (int i = 0; i < store.StructDef.Frames.Count; i++)
                 {
@@ -262,7 +262,7 @@ namespace AxPeg.Services.Peg
         private async Task DiscardAmendDataAsync(AxAmendContext ctx)
         {
             Log.Debug("DiscardAmendData starts.");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
 
             // Control using AmendNo
             string where = " Where PrimaryRecordid= " + Q(FloatToStr(store.LastSavedRecordId)) +

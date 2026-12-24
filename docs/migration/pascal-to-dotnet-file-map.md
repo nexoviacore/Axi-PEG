@@ -6,7 +6,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 
 | Pascal file | Pascal class | Main .NET class | Folder | Status |
 | --- | --- | --- | --- | --- |
-| `uStoredata 2.pas` | `TStoreData` | `StoreData` | `Services/Storage/` | Ported; no endpoint reaches it yet |
+| `uStoredata 2.pas` | `TStoreData` | `FormDataStore` | `Services/Storage/` | Ported; no endpoint reaches it yet |
 | `uAxPEG 1.pas` | `TAxPEG` | `AxPegEngine` | `Services/Peg/` | Ported |
 | `uAxPEGActions 1.pas` | `TAxPEGActions` | `AxPegActionsEngine` | `Services/Peg/Actions/` | Ported; blocked by the Pending stubs |
 | `uAxPEGActions_utf8.pas` | `TAxPEGActions` | (none) | (none) | Not ported separately: it differs from `uAxPEGActions 1.pas` by one encoding character |
@@ -20,22 +20,22 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 
 | .NET file | What it holds |
 | --- | --- |
-| `Services/Storage/StoreData.cs` | Constructor, `SetTransType` / `LoadFields`, shared state |
-| `Services/Storage/StoreData.Fields.cs` | Field records: SubmitValue, finding and reading values, sort orders |
-| `Services/Storage/StoreData.Rows.cs` | Row counting, row insert/delete, DataRows |
-| `Services/Storage/StoreData.Load.cs` | LoadTrans and the load of grids, child transactions and images |
-| `Services/Storage/StoreData.Save.cs` | SaveData / the save sequence, save state the form runtime sets |
-| `Services/Storage/StoreData.Delete.cs` | DeleteTrans, IsTransRecord, cancel |
-| `Services/Storage/StoreData.AutoGen.cs` | Auto-numbered fields (AutoGenFields, prefixes, NoAutoGenStr) |
-| `Services/Storage/StoreData.History.cs` | History records, UndoAmendment |
-| `Services/Storage/StoreData.Outbound.cs` | Outbound / site packets (SendTransid, SyncAction) |
-| `Services/Storage/StoreData.Peg.cs` | The TAxPEG calls made from the store data (InitPEG, FetchAmendForLoadData, IsPegTaskInitiated hooks) |
+| `Services/Storage/FormDataStore.cs` | Constructor, `SetTransType` / `LoadFields`, shared state |
+| `Services/Storage/FormDataStore.Fields.cs` | Field records: SubmitValue, finding and reading values, sort orders |
+| `Services/Storage/FormDataStore.Rows.cs` | Row counting, row insert/delete, DataRows |
+| `Services/Storage/FormDataStore.Load.cs` | LoadTrans and the load of grids, child transactions and images |
+| `Services/Storage/FormDataStore.Save.cs` | SaveData / the save sequence, save state the form runtime sets |
+| `Services/Storage/FormDataStore.Delete.cs` | DeleteTrans, IsTransRecord, cancel |
+| `Services/Storage/FormDataStore.AutoGen.cs` | Auto-numbered fields (AutoGenFields, prefixes, NoAutoGenStr) |
+| `Services/Storage/FormDataStore.History.cs` | History records, UndoAmendment |
+| `Services/Storage/FormDataStore.Outbound.cs` | Outbound / site packets (SendTransid, SyncAction) |
+| `Services/Storage/FormDataStore.Peg.cs` | The TAxPEG calls made from the store data (InitPEG, FetchAmendForLoadData, IsPegTaskInitiated hooks) |
 
 ### Helper files
 
 | .NET file | Role |
 | --- | --- |
-| `Services/Storage/StoreDataTypes.cs` | TFieldRec / row / auto-gen records (`FieldRec`, `RowRec`, `FieldData`, `AutoGenRec`, `AutoGenSession`), `StoreDataSettings`, `StoreDataException`, `IStoreDataMDMap`, Delphi list helpers (`DelphiStringList`, `DelphiList`) |
+| `Services/Storage/FormDataStoreTypes.cs` | TFieldRec / row / auto-gen records (`FieldRec`, `RowRec`, `FieldData`, `AutoGenRec`, `AutoGenSession`), `FormDataStoreSettings`, `FormDataStoreException`, `IFormDataStoreMDMap`, Delphi list helpers (`DelphiStringList`, `DelphiList`) |
 | `Services/Storage/StructDef.cs` | `StructDef`, `StructField`, `StructFrame`: rebuilt stand-in for Axpert's `TStructDef` (no Pascal source) |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `PegJson`, `IAxRuntime`, `IAxPegRepository` (see [Shared helpers](#shared-helpers)) |
 
@@ -129,9 +129,9 @@ Used by more than one port.
 
 | .NET file | Role | Used by |
 | --- | --- | --- |
-| `Services/Peg/PegSqlBase.cs` | Base class: DB type (`oracle` / `postgre` / `ms sql` / `mysql`), `Gen_id`, SQL execution over the caller's connection | StoreData, AxPegEngine, AxPegActionsEngine, AsbPegRestEngine |
+| `Services/Peg/PegSqlBase.cs` | Base class: DB type (`oracle` / `postgre` / `ms sql` / `mysql`), `Gen_id`, SQL execution over the caller's connection | FormDataStore, AxPegEngine, AxPegActionsEngine, AsbPegRestEngine |
 | `Services/Peg/PegLegacy.cs` | Delphi / Axpert function equivalents (`QuotedStr`, `sqllower`, string and date conversions, `GetJsonValue`, ...) | All four ports |
-| `Services/Peg/PegJson.cs` | `PegJsonObject` JSON text builder | AxPegEngine, StoreData.Peg |
+| `Services/Peg/PegJson.cs` | `PegJsonObject` JSON text builder | AxPegEngine, FormDataStore.Peg |
 | `Lib/AxRuntime.cs`, `Lib/Interfaces/IAxRuntime.cs` | Axpert runtime helpers with no Pascal source here: `dbm.Gen_id` (new numeric id, from `FN_AXDBPUT_GETRECID`) and `gf.GetDateTimeStampString` | All four ports |
 | `Repositories/AxPegRepository.cs`, `Repositories/Interfaces/IAxPegRepository.cs` | Raw SQL over `IAxExtend`, returns `DataTable` (the TXDS stand-in) | All four ports |
 | `Program.cs` | DI registration of the engines and the Pending stubs | — |
@@ -142,9 +142,9 @@ TStructDef, TEval and TDbCall / TASBDataObj are not in `PegModulesPascal/`. They
 
 | .NET file | Role |
 | --- | --- |
-| `Services/FormRuntime/ArmFormRuntime.cs` | `IPegFormRuntime`: loads the form definition (ARM `StructDef`), builds the parser (ARM `AxParser`), validation (ARM `Validate`) and the ported `StoreData` per session |
-| `Services/FormRuntime/ArmFormSession.cs` | `IPegFormSession`: LoadData, Submit, Evaluate / RegisterVar / GetVarValue, ValidateAndSave; keeps `StoreData` and the ARM definition in step |
-| `Services/FormRuntime/ArmStructDefMapper.cs` | ARM `StructDef` → AxPeg `StructDef` (for StoreData) and `PegStructInfo` (for the actions) |
+| `Services/FormRuntime/ArmFormRuntime.cs` | `IPegFormRuntime`: loads the form definition (ARM `StructDef`), builds the parser (ARM `AxParser`), validation (ARM `Validate`) and the ported `FormDataStore` per session |
+| `Services/FormRuntime/ArmFormSession.cs` | `IPegFormSession`: LoadData, Submit, Evaluate / RegisterVar / GetVarValue, ValidateAndSave; keeps `FormDataStore` and the ARM definition in step |
+| `Services/FormRuntime/ArmStructDefMapper.cs` | ARM `StructDef` → AxPeg `StructDef` (for FormDataStore) and `PegStructInfo` (for the actions) |
 | `Services/FormRuntime/ArmAxpertRuntime.cs` | Builds ARM `Utils` from the request (app, user, globalvars) on AxPeg's open connection |
 
 | ARM library used | Replaces |

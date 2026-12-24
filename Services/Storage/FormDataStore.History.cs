@@ -15,7 +15,7 @@ namespace AxPeg.Services.Storage
     /// PrepareHistoryDetails and SaveHistoryToDB, and the cancel remarks. All of it goes to
     /// '&lt;schema&gt;&lt;transid&gt;history'.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         /// <summary>
         /// tracklist: the history memo lines ('&lt;d&gt;' date and user, '&lt;f&gt;' field, '&lt;o&gt;' old and
@@ -130,7 +130,7 @@ namespace AxPeg.Services.Storage
             string fname = rec.FieldName;
             // The Pascal dereferenced a missing definition (access violation).
             StructField tfld = StructDef.GetField(fname)
-                ?? throw new StoreDataException("Field " + fname + " is not defined in " + TransType);
+                ?? throw new FormDataStoreException("Field " + fname + " is not defined in " + TransType);
             if (fname.ToLowerInvariant() == rec.TableName.ToLowerInvariant() + "row")
             {
                 return;

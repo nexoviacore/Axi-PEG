@@ -16,7 +16,7 @@ namespace AxPeg.Services.Storage
     /// lock, formats prefix + zero-padded number and moves lastno on. With PostAutoGen the
     /// field gets a memory number instead, which is replaced after the save.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         /// <summary>AutoGenFields, Prefixes, PrefixFields, AutoGenTransid, AutoGenVals: one entry per auto-numbered field.</summary>
         public List<string> AutoGenFields { get; } = new();
@@ -225,7 +225,7 @@ namespace AxPeg.Services.Storage
             string s = RefreshAutoGen?.Invoke(fieldName, value) ?? string.Empty;
             if (s != string.Empty)
             {
-                throw new StoreDataException(s);
+                throw new FormDataStoreException(s);
             }
         }
 
@@ -269,7 +269,7 @@ namespace AxPeg.Services.Storage
                     done++;
                     if (done == 99)
                     {
-                        throw new StoreDataException(e.Message, e);
+                        throw new FormDataStoreException(e.Message, e);
                     }
                 }
             }
@@ -592,7 +592,7 @@ namespace AxPeg.Services.Storage
 
                 if (x == 1)
                 {
-                    throw new StoreDataException("Unable to get unique number. Please Save again");
+                    throw new FormDataStoreException("Unable to get unique number. Please Save again");
                 }
 
                 x--;

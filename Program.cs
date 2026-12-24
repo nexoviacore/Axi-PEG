@@ -25,7 +25,7 @@ builder.Services.AddScoped<ARMCommon.Interface.IARMLogTraceService, ARMCommon.He
 builder.Services.AddScoped<IRedisCacheService, RedisCacheService>();
 builder.Services.AddScoped<AxPeg.Repositories.Interfaces.IAxPegRepository, AxPeg.Repositories.AxPegRepository>();
 builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>();
-// Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported StoreData.
+// Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported FormDataStore.
 builder.Services.AddScoped<AxPeg.Services.FormRuntime.ArmAxpertRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.FormRuntime.ArmFormRuntime>();
 // RabbitMQ (uPublishToRMQ: TPublishToRMQ) through ARM's ARMPushToQueue; mail (uXSMTP) is still a stub inside it.

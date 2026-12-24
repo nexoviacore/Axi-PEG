@@ -121,12 +121,12 @@ namespace AxPeg.Services.FormRuntime
     /// target records of that row (sourceid, mapname) are updated or created; targets are deleted
     /// when the control field turns off, the source row is deleted or the mapping fills fewer
     /// records. A target's own GenMaps follow its save. The mapping and validation are ARM's and
-    /// the save and delete are StoreData's (see <see cref="ArmFormSession"/>). It runs on the
+    /// the save and delete are FormDataStore's (see <see cref="ArmFormSession"/>). It runs on the
     /// caller's connection and transaction and never begins or commits one; errors are raised,
     /// so the caller rolls the source save back with the targets.
     ///
     /// Deleting or cancelling the whole source record is not reachable in AxPeg (nothing calls
-    /// StoreData.DeleteTransAsync or CancelTransAsync for a source), so it is not handled here.
+    /// FormDataStore.DeleteTransAsync or CancelTransAsync for a source), so it is not handled here.
     ///
     /// Intentional parity deviation: the map's OnApprove / OnReject flags are ignored, as ARM does.
     /// </summary>
@@ -296,7 +296,7 @@ namespace AxPeg.Services.FormRuntime
                 {
                     await target.DeleteAsync();
                 }
-                catch (StoreDataException ex)
+                catch (FormDataStoreException ex)
                 {
                     string caption = string.IsNullOrEmpty(map.TargetCaption) ? map.TargetTransId : map.TargetCaption;
                     throw new InvalidOperationException($"GenMap {map.Name} to {caption}: {ex.Message}", ex);

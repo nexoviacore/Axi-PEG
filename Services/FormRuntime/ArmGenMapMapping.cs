@@ -40,7 +40,7 @@ namespace AxPeg.Services.FormRuntime
         /// <summary>
         /// Writes a grid DC's rows, record ids and row actions to the source definition. Needed
         /// because ARM's DeleteRow does not move the values and ids of the later rows, and new rows
-        /// have no record id until StoreData saves them. As in ARM, a deleted row keeps its loaded
+        /// have no record id until FormDataStore saves them. As in ARM, a deleted row keeps its loaded
         /// values (ARM blanks only values a request submits with the delete, and AxPeg has none),
         /// and the old value of a loaded row is the loaded one.
         /// </summary>

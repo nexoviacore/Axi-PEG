@@ -38,7 +38,7 @@ AxPeg/
 │   └── Response/                       # Standard response contract (ServiceResponse<T>)
 ├── Services/
 │   ├── Interfaces/                     # Service abstractions (IAxPegEngine)
-│   ├── Storage/                        # StoreData: port of uStoredata 2.pas (TStoreData)
+│   ├── Storage/                        # FormDataStore: port of uStoredata 2.pas (TStoreData)
 │   ├── Peg/                            # AxPegEngine: port of uAxPEG 1.pas (TAxPEG)
 │   ├── Peg/Actions/                    # AxPegActionsEngine: port of uAxPEGActions 1.pas (TAxPEGActions)
 │   ├── PegRest/                        # AsbPegRestEngine: port of uASBPegRestObj.pas (TASBPegObj)
@@ -61,7 +61,7 @@ AxPeg/
 
 | Legacy Delphi Module | Modern .NET Component | Primary Responsibility |
 | :--- | :--- | :--- |
-| `uStoredata 2.pas` | `Services/Storage/StoreData*.cs` | Form load/save, sequences, history, outbound |
+| `uStoredata 2.pas` | `Services/Storage/FormDataStore*.cs` | Form load/save, sequences, history, outbound |
 | `uAxPEG 1.pas` | `Services/Peg/AxPegEngine*.cs` | Process evaluation, task creation, status, amendments |
 | `uAxPEGActions 1.pas` | `Services/Peg/Actions/AxPegActionsEngine*.cs` | Task actions (Approve, Reject, Forward, Return, Check, Send, ...) |
 | `uASBPegRestObj.pas` | `Services/PegRest/AsbPegRestEngine*.cs` | REST actions behind `SBPegRestController` |
