@@ -18,7 +18,7 @@ namespace AxPeg.Services.Peg
     public interface IAxAmendFormSession : IPegFormSession
     {
         /// <summary>dbCall.storedata.</summary>
-        StoreData Store { get; }
+        FormDataStore Store { get; }
 
         /// <summary>dbCall.NewMaxRows: the row count of each frame, rebuilt after the amendment is restored.</summary>
         List<string> NewMaxRows { get; }
@@ -29,7 +29,7 @@ namespace AxPeg.Services.Peg
         /// <summary>dbCall.storedata.DeleteRow(frameNo, rowNo).</summary>
         Task DeleteRowAsync(int frameNo, int rowNo);
 
-        /// <summary>StoreData.SubmitValue(fieldName, rowNo, value, oldValue, idValue, oldIdValue, recordId).</summary>
+        /// <summary>FormDataStore.SubmitValue(fieldName, rowNo, value, oldValue, idValue, oldIdValue, recordId).</summary>
         void SubmitValue(string fieldName, int rowNo, string value, string oldValue, double idValue, double oldIdValue, double recordId);
     }
 }

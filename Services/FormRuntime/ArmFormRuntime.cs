@@ -20,7 +20,7 @@ namespace AxPeg.Services.FormRuntime
     /// <item>TStructDef → ARM <c>AxStructDef.StructDef</c> (read from the form definition in the database),</item>
     /// <item>TEval / TProfitEval → ARM <c>AxParserApp.AxParser</c>,</item>
     /// <item>field validation and expressions → ARM <c>AxValidate.Validate</c>,</item>
-    /// <item>load and save → the ported TStoreData (<see cref="StoreData"/>), on AxPeg's connection.</item>
+    /// <item>load and save → the ported TStoreData (<see cref="FormDataStore"/>), on AxPeg's connection.</item>
     /// </list>
     /// The ARM libraries are referenced read-only; nothing in them is changed.
     /// </summary>
@@ -52,7 +52,10 @@ namespace AxPeg.Services.FormRuntime
             return info;
         }
 
-        public async Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId)
+        public async Task<IPegFormSession> CreateSessionAsync(PegActionsContext ctx, string transId) =>
+            await CreateArmSessionAsync(ctx, transId);
+
+        private async Task<ArmFormSession> CreateArmSessionAsync(PegActionsContext ctx, string transId)
         {
             Utils utils = await _arm.GetUtilsAsync(ctx);
 
@@ -89,9 +92,10 @@ namespace AxPeg.Services.FormRuntime
             }
 
             StructDef storeDef = ArmStructDefMapper.ToStoreStructDef(arm, transId);
-            var store = new StoreData(_db, _runtime, storeDef, transId)
+            IFormDataStoreMDMap? mdMap = arm.MdMaps is { Count: > 0 } ? new ArmFormDataStoreMDMap(arm, utils._dbHelper) : null;
+            var store = new FormDataStore(_db, _runtime, storeDef, transId, mdMap: mdMap)
             {
-                UserName = ctx.UserName,
+                UserName = ArmAxpertRuntime.FormUser(ctx),
                 SDEvaluateExpr = expression =>
                 {
                     parser.Evaluate(expression);
@@ -100,7 +104,8 @@ namespace AxPeg.Services.FormRuntime
             };
             await store.SetPrimaryTableNameAsync(ArmStructDefMapper.ToStructInfo(arm, transId).PrimaryTable);
 
-            var session = new ArmFormSession(transId, arm, parser, validate, store, _db);
+            var session = new ArmFormSession(transId, arm, parser, validate, store, _db,
+                target => CreateArmSessionAsync(ctx, target));
 
             // ParserObject: what SaveAmend stores of the form's parser.
             store.ParserGetVarValue = parser.GetVarValue;

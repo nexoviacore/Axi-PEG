@@ -15,7 +15,7 @@ namespace AxPeg.Services.Storage
     /// behind them. Each table is read with one query into a cursor (the Pascal DQLoad) and its
     /// rows are submitted into FieldList with SetFieldValue.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         /// <summary>Delphi's zero date (TDateTime 0), what AsDateTime returns for a null column.</summary>
         private static readonly DateTime DelphiZeroDate = new(1899, 12, 30);
@@ -243,7 +243,7 @@ namespace AxPeg.Services.Storage
             int pr = GetParentRowNo(int.Parse(SubFramesParent[f].Trim(), CultureInfo.InvariantCulture), AsFloat(dq.Value("ParentRecordid")));
             if (pr < priorPr)
             {
-                throw new StoreDataException("Improper RowOrder in Sub form, Frame No " + SubFrames[f]);
+                throw new FormDataStoreException("Improper RowOrder in Sub form, Frame No " + SubFrames[f]);
             }
 
             SetParentRowNo(fld.FieldName, rowNo, pr);
@@ -514,12 +514,12 @@ namespace AxPeg.Services.Storage
             catch (Exception e)
             {
                 Log.Error(e, "\\uStoreData\\LoadIntoDataSet - {Message}", e.Message);
-                throw new StoreDataException("Unable to load. SQL : " + sql, e);
+                throw new FormDataStoreException("Unable to load. SQL : " + sql, e);
             }
 
             if (TableName.ToLowerInvariant() == PrimaryTableName.ToLowerInvariant() && dq.IsEmpty && !ChildTrans)
             {
-                throw new StoreDataException("Data stored in " + TableName + " is improper. Cannot load transaction");
+                throw new FormDataStoreException("Data stored in " + TableName + " is improper. Cannot load transaction");
             }
 
             return dq;
@@ -571,7 +571,7 @@ namespace AxPeg.Services.Storage
             catch (Exception e)
             {
                 Log.Error(e, "\\uStoreData\\GetValueFromTable - {Message}", e.Message);
-                throw new StoreDataException("Unable to load. SQL : Select " + sf + " from " + est + " Where " + tst + "id = " + idText, e);
+                throw new FormDataStoreException("Unable to load. SQL : Select " + sf + " from " + est + " Where " + tst + "id = " + idText, e);
             }
 
             return table == null || table.Rows.Count == 0 || table.Columns.Count == 0
@@ -862,7 +862,7 @@ namespace AxPeg.Services.Storage
             {
                 if (_table == null || !_table.Columns.Contains(name))
                 {
-                    throw new StoreDataException($"Field '{name}' not found");
+                    throw new FormDataStoreException($"Field '{name}' not found");
                 }
 
                 return Eof ? null : _table.Rows[_position][name];

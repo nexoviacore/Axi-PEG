@@ -10,7 +10,7 @@ As of 2026-12-17. Built from the AxPeg git history (79 commits since 2026-06-16)
 |---|---|---|---|
 | M1 | Project bootstrap and first conversion | 2026-06-16 → 07-27 | ✅ Done |
 | M2 | Parity harness and transactional fixes | 2026-09-07 | ✅ Done |
-| M3 | REST helpers, metadata and StoreData persistence | 2026-09-21 → 09-22 | ✅ Done |
+| M3 | REST helpers, metadata and FormDataStore persistence | 2026-09-21 → 09-22 | ✅ Done |
 | M4 | Full Pascal port, module by module | 2026-12-02 → 12-03 | ✅ Done |
 | M5 | Runtime on ARM (form runtime, session, ids) | 2026-12-03 | ✅ Done |
 | M6 | First live end-to-end run on devpgbase114 | 2026-12-03 → 12-05 | ✅ Done |
@@ -20,7 +20,7 @@ As of 2026-12-17. Built from the AxPeg git history (79 commits since 2026-06-16)
 | M10 | Close the untested actions | | ⏳ |
 | M11 | Business decisions | | ⏳ Waiting on owners |
 | M12 | Save path and amendments end to end | | ⏳ Blocked by M11 |
-| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ |
+| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ RabbitMQ and bell done 2026-12-25, SMTP open |
 | M14 | ARM parity and cleanup | | ⏳ |
 | M15 | Parity with legacy | | ⏳ |
 | M16 | Release | | ⏳ |
@@ -39,22 +39,22 @@ As of 2026-12-17. Built from the AxPeg git history (79 commits since 2026-06-16)
 ### M2. Parity harness and transactional fixes (2026-09-07) ✅
 
 - CanInitiate contract parity harness (`Parity/PublicContractParityHarness.cs`) and tests
-- StoreData: transactional sequence / prefix allocation, outbound defaults, history numbering, portable timestamps
+- FormDataStore: transactional sequence / prefix allocation, outbound defaults, history numbering, portable timestamps
 - Actions: transactional task status changes, atomic grouped skip, SQL literal escaping, status kept on notification failure
 - Initiation: transactional same-index task creation
 
-### M3. REST helpers, metadata and StoreData persistence (2026-09-21 → 09-22) ✅
+### M3. REST helpers, metadata and FormDataStore persistence (2026-09-21 → 09-22) ✅
 
 - JSON compatibility helpers, JSON-to-XML transaction conversion, legacy SaveForm payload
 - PEG metadata lookup (GetMetaData); workflow user email resolution
-- StoreData: transactional field persistence, cancellation, post-save field state, primary transaction load
+- FormDataStore: transactional field persistence, cancellation, post-save field state, primary transaction load
 - Grouped task skip endpoint; transactional AxCheck
 
 ### M4. Full Pascal port, module by module (2026-12-02 → 12-03) ✅
 
 - `uAxPEG 1.pas` → `AxPegEngine` (TAxPEG)
 - `uAxPEGActions 1.pas` → `AxPegActionsEngine` (TAxPEGActions)
-- `uStoredata 2.pas` → `StoreData` in 6 groups: field/row store, load, save, delete/cancel/history, outbound/site sync, PEG calls
+- `uStoredata 2.pas` → `FormDataStore` in 6 groups: field/row store, load, save, delete/cancel/history, outbound/site sync, PEG calls
 - `uASBPegRestObj.pas` → `AsbPegRestEngine` in 6 groups: shell, save + amendment, task creation/navigation, approve/reject/check/bulk, forward/return/send/withdraw/skip/recall, endpoints
 - `uAxAmend.pas` → `AxAmend` (SaveAmend, AcceptAmend, DiscardAmend)
 - Superseded partial-port services removed
@@ -129,7 +129,7 @@ Every earlier live pass was on the old session check. Prove nothing broke.
 
 Depends on M11 (B7).
 
-- [ ] Assign `StoreData.AxPeg` in the form runtime (PEG start on save) — #20
+- [ ] Assign `FormDataStore.AxPeg` in the form runtime (PEG start on save) — #20
 - [ ] Wire PEG V2 engine into save — #6
 - [ ] SaveAmend reachable from a form save
 - [ ] Wire `FetchAmendForLoadData` / `IsPegTaskInitiated` on record load
@@ -140,8 +140,9 @@ Depends on M11 (B7).
 
 ### M13. Notifications (RabbitMQ + SMTP)
 
-- [ ] Compare `axpeg_notification` payload with a legacy message (or port `uPublishToRMQ.pas`) — #22, #13
-- [ ] Run `ARMPEGNotificationWorkerService` and confirm `axnotify` delivery + Axpert bell
+- [x] Compare `axpeg_notification` payload with a legacy message — #22, #13 (2026-12-25: `scriptsapi` payload from the legacy logs)
+- [x] Run `ARMPEGNotificationWorkerService` and confirm `scriptsapi` delivery + Axpert bell (2026-12-25, new-task notification; needs the application variable `AxSignalRapiURL`)
+- [ ] Test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live
 - [ ] **SMTP:** implement `PublishToRMQ.SendMailAsync` on ARMCommon `EmailSender` (MailKit), SMTP from `axprops` (`AxpertProperties.SmtpHost/Port/User/Pwd`)
   - [ ] Add attachment + HTML body support (ARM `EmailSender` has neither)
   - [ ] Catch send errors (legacy only logged them)

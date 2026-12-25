@@ -21,8 +21,11 @@ namespace AxPeg.Repositories
             _trace = trace;
         }
 
+        public bool InTransaction { get; private set; }
+
         public async Task<bool> OpenConnectionAsync(string appName)
         {
+            InTransaction = false;
             try
             {
                 return await _axExtend.OpenDBConnectionAsync(appName);
@@ -35,6 +38,7 @@ namespace AxPeg.Repositories
 
         public async Task CloseConnectionAsync()
         {
+            InTransaction = false;
             try
             {
                 await _axExtend.CloseDBConnectionAsync();
@@ -277,25 +281,35 @@ namespace AxPeg.Repositories
                     throw new DatabaseException("Failed to begin transaction.", exInner);
                 }
             }
+
+            InTransaction = true;
         }
 
         public async Task CommitTransactionAsync()
         {
             try
             {
-                await ExecuteNonQueryAsync("COMMIT TRANSACTION;");
-            }
-            catch (Exception ex)
-            {
-                Log.Warning(ex, "Could not execute COMMIT TRANSACTION; standard query. Trying standard COMMIT;");
                 try
                 {
-                    await ExecuteNonQueryAsync("COMMIT;");
+                    await ExecuteNonQueryAsync("COMMIT TRANSACTION;");
                 }
-                catch (Exception exInner)
+                catch (Exception ex)
                 {
-                    throw new DatabaseException("Failed to commit transaction.", exInner);
+                    Log.Warning(ex, "Could not execute COMMIT TRANSACTION; standard query. Trying standard COMMIT;");
+                    try
+                    {
+                        await ExecuteNonQueryAsync("COMMIT;");
+                    }
+                    catch (Exception exInner)
+                    {
+                        throw new DatabaseException("Failed to commit transaction.", exInner);
+                    }
                 }
+            }
+            finally
+            {
+                // A failed COMMIT leaves no transaction to join.
+                InTransaction = false;
             }
         }
 
@@ -303,19 +317,36 @@ namespace AxPeg.Repositories
         {
             try
             {
-                await ExecuteNonQueryAsync("ROLLBACK TRANSACTION;");
-            }
-            catch (Exception ex)
-            {
-                Log.Warning(ex, "Could not execute ROLLBACK TRANSACTION; standard query. Trying standard ROLLBACK;");
                 try
                 {
-                    await ExecuteNonQueryAsync("ROLLBACK;");
+                    await ExecuteNonQueryAsync("ROLLBACK TRANSACTION;");
                 }
-                catch (Exception exInner)
+                catch (Exception ex)
                 {
-                    throw new DatabaseException("Failed to rollback transaction.", exInner);
+                    Log.Warning(ex, "Could not execute ROLLBACK TRANSACTION; standard query. Trying standard ROLLBACK;");
+                    try
+                    {
+                        await ExecuteNonQueryAsync("ROLLBACK;");
+                    }
+                    catch (Exception exInner)
+                    {
+                        throw new DatabaseException("Failed to rollback transaction.", exInner);
+                    }
                 }
+            }
+            finally
+            {
+                // A failed ROLLBACK leaves no transaction to join.
+                InTransaction = false;
+            }
+        }
+
+        public async Task EnsureTransactionUsableAsync()
+        {
+            // Only PostgreSQL turns COMMIT into a silent rollback; "SELECT 1" raises there.
+            if ((await GetDbTypeAsync()).StartsWith("postgre", StringComparison.OrdinalIgnoreCase))
+            {
+                await ExecuteQueryAsync("SELECT 1");
             }
         }
 

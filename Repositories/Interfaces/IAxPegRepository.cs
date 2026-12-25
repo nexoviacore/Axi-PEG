@@ -21,6 +21,13 @@ namespace AxPeg.Repositories.Interfaces
         Task BeginTransactionAsync();
         Task CommitTransactionAsync();
         Task RollbackTransactionAsync();
+        /// <summary>A transaction begun here is still open (TDBManager InTransaction).</summary>
+        bool InTransaction { get; }
+        /// <summary>
+        /// Raises when the database has already aborted the open transaction. PostgreSQL does so after
+        /// any failed statement, even a swallowed one, and then answers COMMIT with a silent rollback.
+        /// </summary>
+        Task EnsureTransactionUsableAsync();
 
         // Database Sequence Generators
         Task<string> GetPrefixFieldValueAsync(string tableName, string seqTable, string fieldName, string sval, string transId, bool onlyGet, int digits, string userName, double newRecId);

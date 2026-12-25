@@ -17,7 +17,7 @@ namespace AxPeg.Services.Storage
     /// helpers. Delivery is unchanged (ADR 0011): rows are written on the caller's transaction
     /// and nothing is retried.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         /// <summary>SendTransid: the transaction a site packet is posted to ('sendtransid', else this one).</summary>
         public string SendTransId { get; private set; } = string.Empty;
@@ -191,9 +191,9 @@ namespace AxPeg.Services.Storage
             }
 
             Func<string, string> nowString = Settings.NowStringWithPriority
-                ?? throw new NotSupportedException("gf.nowstringWithPriority is not in the sources; set StoreDataSettings.NowStringWithPriority to send to sites.");
+                ?? throw new NotSupportedException("gf.nowstringWithPriority is not in the sources; set FormDataStoreSettings.NowStringWithPriority to send to sites.");
             int width = Settings.LenMaxSiteNo
-                ?? throw new NotSupportedException("gf.LenMaxSiteNo is not in the sources; set StoreDataSettings.LenMaxSiteNo to send to sites.");
+                ?? throw new NotSupportedException("gf.LenMaxSiteNo is not in the sources; set FormDataStoreSettings.LenMaxSiteNo to send to sites.");
             string pktDate = nowString(pktPriority) + pSiteNo.ToString(CultureInfo.InvariantCulture).PadLeft(width, '0');
 
             var pkt = new ModTable(this);

@@ -13,8 +13,8 @@ namespace AxPeg.Services.Peg
     /// </summary>
     public sealed class AxAmendContext
     {
-        /// <summary>StoreData (TStoreData(StoreDataObject) or the dbCall's store data). Null means not assigned.</summary>
-        public StoreData? StoreData { get; set; }
+        /// <summary>FormDataStore (TStoreData(StoreDataObject) or the dbCall's store data). Null means not assigned.</summary>
+        public FormDataStore? FormDataStore { get; set; }
 
         /// <summary>DBCall: the form session of AcceptAmend; null in SaveAmend.</summary>
         public IAxAmendFormSession? DBCall { get; set; }

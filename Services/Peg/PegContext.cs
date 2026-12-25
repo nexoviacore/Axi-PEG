@@ -66,10 +66,10 @@ namespace AxPeg.Services.Peg
         public Func<IReadOnlyList<KeyValuePair<string, string>>>? GetParserVarList { get; set; }
 
         /// <summary>
-        /// StoreDataObject: the store data of the save, handed to TAxAmend.SaveAmend (its field
+        /// FormDataStoreObject: the store data of the save, handed to TAxAmend.SaveAmend (its field
         /// list and record id list are what the amendment stores). Null means not assigned.
         /// </summary>
-        public Storage.StoreData? StoreDataObject { get; set; }
+        public Storage.FormDataStore? FormDataStoreObject { get; set; }
 
         /// <summary>delrowsnode: the client's &lt;delrows&gt; node of the save (rows the user deleted).</summary>
         public System.Xml.Linq.XElement? DelRowsNode { get; set; }
@@ -154,5 +154,6 @@ namespace AxPeg.Services.Peg
         bool UseBusinessDateLogic,
         bool IsTaskNotification,
         bool IsPEGV2,
-        string RecordId = ""); // the record the notification is about (the axnotify payload's recordid)
+        string RecordId = "", // the record the notification is about (the payload's recordid)
+        string ServiceName = ""); // sServiceName: picks the post-notification template of the action
 }

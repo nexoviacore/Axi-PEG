@@ -39,7 +39,7 @@ namespace AxPeg.Services.Peg
         private async Task LoadDataFromAxAmendAsync(AxAmendContext ctx)
         {
             Log.Debug("LoadDataFromAxAmend starts.");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
 
             // AmendedBy may not be required in filter
             string where = " Where PrimaryRecordid= " + Q(FloatToStr(store.LastSavedRecordId)) +
@@ -104,7 +104,7 @@ namespace AxPeg.Services.Peg
         private async Task ReStoreFieldListAsync(AxAmendContext ctx)
         {
             Log.Debug("AxAmend/ReStoreFieldList starts...");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
             IAxAmendFormSession dbCall = ctx.DBCall
                 ?? throw new InvalidOperationException("AxAmend/ReStoreFieldList DBCall not assigned.");
 
@@ -149,7 +149,12 @@ namespace AxPeg.Services.Peg
                 string oVal = GetNthString(rStr, 5, "~"); // oldvalue
                 string val = GetNthString(rStr, 6, "~");  // newvalue
                 Log.Debug("{Field} {Row} {Value} {OldValue} {RecordId}", fName, rowNo, val, oVal, FloatToStr(recid));
-                dbCall.SubmitValue(fName, 1, string.Empty, oVal, 0, 0, recid);
+                // Intentional parity deviation: with no row left in the frame the Pascal's blank
+                // submit to row 1 makes a new row, which is then validated, saved and posted.
+                if (store.GetRowCount(store.StructDef.GetField(fName)?.FrameNo ?? fldRec.FrameNo) > 0)
+                {
+                    dbCall.SubmitValue(fName, 1, string.Empty, oVal, 0, 0, recid);
+                }
 
                 fldRec.AutoValue = GetNthString(rStr, 7, "~") == "t"; // autoval
             }
@@ -235,7 +240,7 @@ namespace AxPeg.Services.Peg
             Log.Debug("PrepareNewMaxRowsList starts...");
             if (ctx.DBCall != null)
             {
-                StoreData store = ctx.DBCall.Store;
+                FormDataStore store = ctx.DBCall.Store;
                 ctx.DBCall.NewMaxRows.Clear();
                 for (int i = 0; i < store.StructDef.Frames.Count; i++)
                 {
@@ -257,7 +262,7 @@ namespace AxPeg.Services.Peg
         private async Task DiscardAmendDataAsync(AxAmendContext ctx)
         {
             Log.Debug("DiscardAmendData starts.");
-            StoreData store = ctx.StoreData!;
+            FormDataStore store = ctx.FormDataStore!;
 
             // Control using AmendNo
             string where = " Where PrimaryRecordid= " + Q(FloatToStr(store.LastSavedRecordId)) +

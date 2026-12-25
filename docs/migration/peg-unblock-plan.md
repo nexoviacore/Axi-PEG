@@ -9,9 +9,9 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 | B1 | Session check (`IAsbSession`) | Every REST call | ✅ Built as `AsbCommonObj` on Axpert's logged-in users in Redis (checked against a live login) | Done* |
 | B2 | Form definition (`TStructDef`) | Every action that loads or saves a form | ✅ Built on ARM `AxStructDef` (not run yet) | Done* |
 | B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | ✅ Built on ARM `AxParser` (not run yet) | Done* |
-| B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `StoreData` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
+| B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `FormDataStore` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
 | B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | ✅ Ported as `AxAmend` (not run yet) | Done* |
-| B6 | RabbitMQ and mail | Notifications (actions still succeed without them) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
+| B6 | RabbitMQ (working) and mail (open) | Mail (actions still succeed without it) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
 | B7 | PEG start on save | Starting a new process from AxPeg | A decision on who saves the form | Decision |
 | B8 | Parity environment | Proving any of it matches the legacy service | Legacy service URL, a non-production DB copy | Setup |
 
@@ -62,22 +62,22 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 
 ## B4. Form session (TASBDataObj / TDbCall) — blocks saving userdata
 
-**Status (2026-12-03):** implemented by `ArmFormSession` (ARM `Validate` + ported `StoreData`). Still open: `CheckForAccess` (reported as unchecked), the GetJSON result format, value-format checks.
+**Status (2026-12-03):** implemented by `ArmFormSession` (ARM `Validate` + ported `FormDataStore`). Still open: `CheckForAccess` (reported as unchecked), the GetJSON result format, value-format checks.
 
 **Live run (2026-12-04, PEG TEST, through the Postman collection):** AxApprove (both levels), AxReject, AxReturn, AxSend, AxWithdraw, AxSkip and AxRecall work end to end. Actions without `userdata` used to fail for want of a form session; `EnsureFormSessionAsync` now opens one (intentional parity deviation, see conversion-matrix.md). AxForward on a level with a single task creates no next task, as in the Pascal ("Only one index found").
 
 **Today:** every action (AxApprove, AxReject, AxForward, AxSend, SaveForm, ...) loads the form, submits the user's values and validates and saves before it writes the task status. `PendingPegFormRuntime` throws at that point, so no action writes anything.
 
-**Fix:** implement `IPegFormRuntime` / `IPegFormSession` (`Services/Peg/Actions/IPegFormRuntime.cs`) on the ported `StoreData`:
+**Fix:** implement `IPegFormRuntime` / `IPegFormSession` (`Services/Peg/Actions/IPegFormRuntime.cs`) on the ported `FormDataStore`:
 
 | Method | Built on |
 | --- | --- |
-| `CreateSessionAsync` | new `StoreData` + `StructDef` from B2 |
-| `LoadDataAsync` | `StoreData.LoadTrans` |
-| `SubmitAsync` | parse the transaction XML into `StoreData.SubmitValue` (RemoveDeletedWebRowsFromStoreDate, SubmitClientValuesToSDForPEG) |
-| `ValidateAndSaveAsync`, `ValidateAndSaveInOwnTransactionAsync` | validation (needs B3) + `StoreData` save + `GetJSON` result |
+| `CreateSessionAsync` | new `FormDataStore` + `StructDef` from B2 |
+| `LoadDataAsync` | `FormDataStore.LoadTrans` |
+| `SubmitAsync` | parse the transaction XML into `FormDataStore.SubmitValue` (RemoveDeletedWebRowsFromStoreDate, SubmitClientValuesToSDForPEG) |
+| `ValidateAndSaveAsync`, `ValidateAndSaveInOwnTransactionAsync` | validation (needs B3) + `FormDataStore` save + `GetJSON` result |
 | `CheckForAccessAsync` | user's form access rights (from `uASBDataObj.pas`) |
-| `GetFieldValue` | `StoreData.GetFieldValue` |
+| `GetFieldValue` | `FormDataStore.GetFieldValue` |
 | `Evaluate`, `GetVarValue`, `RegisterVar` | parser from B3 |
 
 Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save order.
@@ -88,29 +88,29 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## B5. Amendments (uAxAmend) — blocks amendment flows only
 
-**Today:** ported as `AxAmend` (`Services/Peg/AxAmend*.cs`) and registered for both `IPegAmendRuntime` and `IPegAmendmentStore`; the Pending stubs remain only for the tests. Open items are in conversion-matrix.md ("uAxAmend.pas - open items"): the host must supply gf.sessionid, and SaveAmend is reachable only once B7 assigns `StoreData.AxPeg`.
+**Today:** ported as `AxAmend` (`Services/Peg/AxAmend*.cs`) and registered for both `IPegAmendRuntime` and `IPegAmendmentStore`; the Pending stubs remain only for the tests. Open items are in conversion-matrix.md ("uAxAmend.pas - open items"): the host must supply gf.sessionid, and SaveAmend is reachable only once B7 assigns `FormDataStore.AxPeg`.
 
 **Done when:** a form with amendment enabled can be amended, approved and discarded.
 
 ---
 
-## B6. RabbitMQ and mail — not blocking, but no notifications go out
+## B6. RabbitMQ and mail — not blocking; RabbitMQ works, AxPeg mail is still open
 
-**Today:** RabbitMQ goes through `PublishToRMQ` → ARM's ARMPushToQueue (transport verified against the Docker RabbitMQ on 2026-12-04). The notification payload (queue `axpeg_notification`, axnotify body) is inferred from ARM's PEG services because `uPublishToRMQ.pas` is missing. Mail still only logs and returns `''`. Actions still complete.
+**Today:** RabbitMQ goes through `PublishToRMQ` → ARM's ARMPushToQueue (transport verified against the Docker RabbitMQ on 2026-12-04). The notification payload (queue `axpeg_notification`, `scriptsapi` body with `notifytemplate`) follows the legacy trace logs, because `uPublishToRMQ.pas` is missing. On 2026-12-25 a new-task notification went from AxApprove through `ARMPEGNotificationWorkerService` to the Axpert popup and bell. This needs a template on the task and the application variable `AxSignalRapiURL`. AxPeg's own mail still only logs and returns `''`. Actions still complete.
 
-**Fix:** port `uPublishToRMQ.pas` (message format, queue names) and `uXSMTP.pas` (mail build, attachments via TPrintDocs). Send through the existing `Lib/RabbitMQPublisher` / `Lib/EmailService`, pointed at non-production infrastructure for testing (ADR 0010). No outbox or retries (ADR 0011).
+**Fix:** port `uXSMTP.pas` (mail build, attachments via TPrintDocs). Send through the existing `Lib/RabbitMQPublisher` / `Lib/EmailService`, pointed at non-production infrastructure for testing (ADR 0010). No outbox or retries (ADR 0011).
 
-**Done when:** the captured messages and mails match the legacy ones for the same action. Still open: compare an `axpeg_notification` message from legacy with AxPeg's (or port `uPublishToRMQ.pas` once supplied), and port uXSMTP.
+**Done when:** the captured messages and mails match the legacy ones for the same action. Still open: test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live, and port uXSMTP. Outside AxPeg, the email that Axpert sends for a template was refused by the mail server (SendAsDenied: the sender may not send as the user's address).
 
 ---
 
 ## B7. PEG start on save — needs a decision
 
-**Today:** a process starts when a form is saved (`StoreData` save → `AxPegEngine` PegInit). AxPeg has no form-save endpoint, and the V2 engine is not hooked into the `StoreData` save path, so AxPeg can only act on tasks that the legacy Axpert save already created.
+**Today:** a process starts when a form is saved (`FormDataStore` save → `AxPegEngine` PegInit). AxPeg has no form-save endpoint, and the V2 engine is not hooked into the `FormDataStore` save path, so AxPeg can only act on tasks that the legacy Axpert save already created.
 
 **Decide:**
 - **Option A:** legacy Axpert keeps saving forms and starting processes; AxPeg only serves the task actions. Smallest step, works once B1–B4 are done.
-- **Option B:** AxPeg takes over the form save too. Hook `AxPegEngine` into `StoreData` save (`StoreData.Peg.cs`) and add a save endpoint. Needs B2–B4.
+- **Option B:** AxPeg takes over the form save too. Hook `AxPegEngine` into `FormDataStore` save (`FormDataStore.Peg.cs`) and add a save endpoint. Needs B2–B4.
 
 ---
 

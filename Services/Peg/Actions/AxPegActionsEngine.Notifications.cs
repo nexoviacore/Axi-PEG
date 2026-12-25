@@ -33,7 +33,7 @@ namespace AxPeg.Services.Peg.Actions
                 // Only an amendment request carries recordid; otherwise read it from the record's make task.
                 string recordId = ctx.AxRecordId is "" or "0" ? await GetRecIDUsingTaskIdAsync(taskId) : ctx.AxRecordId;
                 var message = new PegNotification(taskId, transId, processName, taskName, keyField, keyValue,
-                    remind, escalate, notification, useBusinessDateLogic, ctx.IsTaskNotification, ctx.IsPEGV2, recordId);
+                    remind, escalate, notification, useBusinessDateLogic, ctx.IsTaskNotification, ctx.IsPEGV2, recordId, ctx.ServiceName);
                 if (ctx.AddPublishRMQObjToList)
                 {
                     ctx.PendingNotifications.Add(message);

@@ -19,7 +19,7 @@ namespace AxPeg.Services.Storage
     /// IAxPegEngine plus a PegContext this store data creates in InitPEG and keeps for its
     /// lifetime, as the Pascal kept its AxPEG instance.
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         private PegContext? _pegContext;
 
@@ -256,7 +256,7 @@ namespace AxPeg.Services.Storage
                 return;
             }
 
-            _pegContext!.StoreDataObject = this;
+            _pegContext!.FormDataStoreObject = this;
             _pegContext.GetParserVarValue = ParserGetVarValue;
             _pegContext.GetParserVarList = ParserVarList;
             _pegContext.DelRowsNode = DelRowsNode;

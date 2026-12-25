@@ -1,4 +1,5 @@
 using System;
+using System.Data;
 using System.Globalization;
 using System.Net.Http;
 using System.Text;
@@ -6,7 +7,9 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using ARMCommon.Interface;
+using AxPeg.Repositories.Interfaces;
 using Serilog;
+using static AxPeg.Services.Peg.PegLegacy;
 
 namespace AxPeg.Services.Peg.Actions
 {
@@ -16,11 +19,12 @@ namespace AxPeg.Services.Peg.Actions
     /// </summary>
     /// <remarks>
     /// uPublishToRMQ.pas is not in the provided sources. The queue envelope
-    /// ({url, method, payload} in queuedata) is the one ARM's PEG notification consumers read;
-    /// the axnotify payload of PublishMessage is modelled on ARM's PEG reminder / escalation
-    /// services (scriptname axpeg_notification, a notifications array of task identifiers) and
-    /// is not verified against the legacy service. Delivery stays as it was: one attempt, errors
-    /// logged, the action is not failed and nothing is retried (ADR 0011).
+    /// ({url, method, payload} in queuedata) is the one ARM's PEG notification consumers read.
+    /// The scriptsapi payload, its target URL and the PostNotify lookup follow the legacy
+    /// service's own trace logs (AxApprove and AxReject, June and July 2026); the return and
+    /// reject columns and istasknotification follow the text of ASBPegRest.dll. As there, a task
+    /// without a notification template publishes nothing. Delivery stays as it was: one attempt,
+    /// errors logged, the action is not failed and nothing is retried (ADR 0011).
     /// </remarks>
     public sealed class PublishToRMQ : IPegActionsMessaging, IPegNotificationPublisher
     {
@@ -29,21 +33,23 @@ namespace AxPeg.Services.Peg.Actions
 
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IAppSettingsService _appSettings;
+        private readonly IAxPegRepository _db;
 
-        public PublishToRMQ(IHttpClientFactory httpClientFactory, IAppSettingsService appSettings)
+        public PublishToRMQ(IHttpClientFactory httpClientFactory, IAppSettingsService appSettings, IAxPegRepository db)
         {
             _httpClientFactory = httpClientFactory;
             _appSettings = appSettings;
+            _db = db;
         }
 
         /// <summary>PublishMessage for a TAxPEGActions notification.</summary>
         public Task PublishMessageAsync(PegActionsContext context, PegNotification notification) =>
-            PublishMessageAsync(context.AppName, context.UserName, context.Trace,
+            PublishMessageAsync(context.AppName, context.UserName,
                 notification.RecordId.Length > 0 ? notification.RecordId : context.AxRecordId, notification);
 
         /// <summary>PublishMessage for a TAxPEG notification.</summary>
         public Task PublishMessageAsync(PegContext context, PegNotification notification) =>
-            PublishMessageAsync(context.AppName, context.UserName, "false",
+            PublishMessageAsync(context.AppName, context.UserName,
                 context.LastSavedRecordId.ToString(CultureInfo.InvariantCulture), notification);
 
         /// <summary>
@@ -60,46 +66,77 @@ namespace AxPeg.Services.Peg.Actions
             return Task.FromResult(string.Empty);
         }
 
-        private async Task PublishMessageAsync(string appName, string userName, string trace, string recordId, PegNotification n)
+        private async Task PublishMessageAsync(string appName, string userName, string recordId, PegNotification n)
         {
             var resources = _appSettings.GetInternalResources(appName);
-            string rmqApiUrl = resources?.AxRMQAPIURL ?? string.Empty;
-            string axNotifyUrl = AxNotifyUrl(resources?.AxScriptsAPIURL);
-            if (axNotifyUrl.Length == 0)
+            string scriptsApiUrl = resources?.AxScriptsAPIURL ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(scriptsApiUrl))
             {
                 Log.Warning("PEG notification for task {TaskId} not published: AxScriptsAPIURL is not set for {App}.", n.TaskId, appName);
                 return;
             }
 
-            var payload = new JsonObject
+            string template = await NotificationTemplateAsync(n);
+            if (template.Length == 0)
             {
-                ["axnotify"] = new JsonObject
-                {
-                    ["axpapp"] = appName,
-                    ["scriptname"] = NotifyQueueName,
-                    ["trace"] = string.IsNullOrEmpty(trace) ? "false" : trace,
-                    ["stype"] = "tstructs",
-                    ["username"] = userName,
-                    ["notifications"] = new JsonArray(new JsonObject
-                    {
-                        ["sname"] = n.TransId,
-                        ["recordid"] = recordId,
-                        ["taskid"] = n.TaskId,
-                        ["processname"] = n.ProcessName,
-                        ["taskname"] = n.TaskName,
-                        ["keyfield"] = n.KeyField,
-                        ["keyvalue"] = n.KeyValue,
-                        ["istasknotification"] = Flag(n.IsTaskNotification),
-                        ["notify"] = Flag(n.Notification),
-                        ["remind"] = Flag(n.Remind),
-                        ["escalate"] = Flag(n.Escalate),
-                        ["usebusinessdatelogic"] = Flag(n.UseBusinessDateLogic),
-                        ["ispegv2"] = Flag(n.IsPEGV2),
-                    }),
-                },
-            };
+                Log.Debug("PEG notification for task {TaskId} not published: no notification template for {TaskName}.", n.TaskId, n.TaskName);
+                return;
+            }
 
-            await PushMessageToRMQAsync(rmqApiUrl, NotifyQueueName, axNotifyUrl, payload.ToJsonString(), 0, n.TaskName);
+            string payload = NotificationPayload(appName, userName, recordId, template, n).ToJsonString();
+            await PushMessageToRMQAsync(resources?.AxRMQAPIURL ?? string.Empty, NotifyQueueName, scriptsApiUrl, payload, 0, n.TaskName);
+        }
+
+        /// <summary>PrepareScriptsRequestPayload, with the template PrepareNotificationDetails adds.</summary>
+        private static JsonObject NotificationPayload(string appName, string userName, string recordId, string template, PegNotification n) => new()
+        {
+            ["scriptsapi"] = new JsonObject
+            {
+                ["axpapp"] = appName,
+                ["username"] = userName,
+                ["apiname"] = "PEG Notification",
+                ["scriptname"] = NotifyQueueName,
+                ["stype"] = "tstructs",
+                ["sname"] = n.TransId,
+                ["recordid"] = recordId,
+                ["trace"] = "True", // always, whatever the action's own trace
+                ["notifytemplate"] = template,
+                ["taskid"] = n.TaskId,
+                ["processname"] = n.ProcessName,
+                ["taskname"] = n.TaskName,
+                ["keyfield"] = n.KeyField,
+                ["keyvalue"] = n.KeyValue,
+                ["istasknotification"] = n.IsTaskNotification ? "true" : "false",
+            },
+            ["varlist"] = new JsonObject { ["row"] = new JsonObject() },
+        };
+
+        /// <summary>
+        /// PrepareNotificationDetails: the template named in the task's definition. A new task uses
+        /// TaskNotification; an acted task uses the column of its action. '' when none is set or the
+        /// lookup fails (logged, as in the Pascal), and then nothing is published.
+        /// </summary>
+        private async Task<string> NotificationTemplateAsync(PegNotification n)
+        {
+            string column = n.IsTaskNotification ? "TaskNotification" : n.ServiceName.ToLowerInvariant() switch
+            {
+                "axreturn" => "PostNotify_return",
+                "axreject" => "PostNotify_reject",
+                _ => "PostNotify",
+            };
+            string sql = $"select {column} from {(n.IsPEGV2 ? "axprocessdefv2" : "axprocessdef")} where lower(processname) = {QL(n.ProcessName)}"
+                + $" and lower(TaskName) = {QL(n.TaskName)} and lower(Transid) = {QL(n.TransId)} and lower(Active) = 't'";
+            try
+            {
+                Log.Debug("PEG SQL: {Sql}", sql);
+                DataTable? table = await _db.ExecuteQueryAsync(sql);
+                return table == null || table.Rows.Count == 0 ? string.Empty : Str(table.Rows[0], column).Trim();
+            }
+            catch (Exception e)
+            {
+                Log.Warning("Notification template lookup for task {TaskId} failed: {Message}", n.TaskId, e.Message);
+                return string.Empty;
+            }
         }
 
         /// <summary>
@@ -139,17 +176,5 @@ namespace AxPeg.Services.Peg.Actions
                 Log.Warning("PushMessageToRMQ {Queue} for {TaskName} failed: {Message}", queueName, taskName, e.Message);
             }
         }
-
-        /// <summary>The axnotify route beside the configured scriptsapi route (TASBScriptRest/axnotify).</summary>
-        internal static string AxNotifyUrl(string? scriptsApiUrl)
-        {
-            if (string.IsNullOrWhiteSpace(scriptsApiUrl))
-                return string.Empty;
-            string url = scriptsApiUrl.TrimEnd('/');
-            int slash = url.LastIndexOf('/');
-            return slash < 0 ? string.Empty : url[..(slash + 1)] + "axnotify";
-        }
-
-        private static string Flag(bool value) => value ? "true" : "false";
     }
 }

@@ -11,7 +11,7 @@ namespace AxPeg.Tests
     /// Smoke tests for the uStoredata 2.pas port, group 5: outbound rows and site packets.
     /// Queries are answered from in-memory tables and every statement is recorded.
     /// </summary>
-    public class StoreDataOutboundTests
+    public class FormDataStoreOutboundTests
     {
         private readonly List<string> _sql = new();
         private readonly Mock<IAxPegRepository> _db = new();
@@ -44,7 +44,7 @@ namespace AxPeg.Tests
             return table;
         }
 
-        private async Task<StoreData> CreateStore(StoreDataSettings? settings = null)
+        private async Task<FormDataStore> CreateStore(FormDataStoreSettings? settings = null)
         {
             var runtime = new Mock<IAxRuntime>();
             _db.Setup(d => d.GetDbTypeAsync()).ReturnsAsync(() => _dbType);
@@ -60,7 +60,7 @@ namespace AxPeg.Tests
                 .ReturnsAsync((string sql) => _failWrites ? throw new InvalidOperationException("relation does not exist") : 1);
             StructDef def = SiteForm();
             def.SchemaName = "hr";
-            var store = new StoreData(_db.Object, runtime.Object, def, "lvreq", settings) { UserName = "asha" };
+            var store = new FormDataStore(_db.Object, runtime.Object, def, "lvreq", settings) { UserName = "asha" };
             await store.SetPrimaryTableNameAsync("leave");
             store.SetRecid(101);
             _sql.Clear();
@@ -70,7 +70,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task CompanyName_GetsTheSchemaSeparator()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             Assert.Equal("hr.", store.CompanyName);
             store.CompanyName = string.Empty;
             Assert.Equal(string.Empty, store.CompanyName);
@@ -79,7 +79,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task CheckInsertToOutbound_NeedsDataExchangeAndAnOutboundEntry()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             await store.InitOutboundAsync();
             Assert.False(store.IsInsertToOutbound);
             Assert.Empty(_sql);
@@ -94,7 +94,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task InsertInOutboundTable_AddsARowOrStampsTheUnsentOne()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             await store.InsertInOutboundTableAsync("lvreq", 101);
             Assert.Equal("insert into hr.outbound (transid, recordid, oaction, username, modifiedon, senton) values ('lvreq',101,NULL,'asha',NULL,NULL)", _sql[^1]);
 
@@ -116,8 +116,8 @@ namespace AxPeg.Tests
         [Fact]
         public async Task StoreTrans_WritesASitePacketPerTargetSiteExceptThisOne()
         {
-            var settings = new StoreDataSettings { NowStringWithPriority = p => p + "20261202101500000", LenMaxSiteNo = 3 };
-            StoreData store = await CreateStore(settings);
+            var settings = new FormDataStoreSettings { NowStringWithPriority = p => p + "20261202101500000", LenMaxSiteNo = 3 };
+            FormDataStore store = await CreateStore(settings);
             store.SetSiteNo(1);
             store.SetFieldValue("docno", "c", "leave", "LV0003", "LV0003", 1, 0, 0, 1, 101, false);
             store.SetFieldValue("sendtosite", "c", "", "1,2,4", "", 1, 0, 0, 1, 0, false);
@@ -139,7 +139,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task DeleteTrans_SendsToAllSitesAndNeedsThePacketDateHelpers()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             store.SetFieldValue("sendtosite", "c", "", "*3", "", 1, 0, 0, 1, 0, false);
             await Assert.ThrowsAsync<NotSupportedException>(() => store.DeleteTransAsync(101));
 
@@ -157,7 +157,7 @@ namespace AxPeg.Tests
         [Fact]
         public async Task ShowProgress_ReportsToTheProgressPanel()
         {
-            StoreData store = await CreateStore();
+            FormDataStore store = await CreateStore();
             var shown = new List<string>();
             store.ProgressBar = shown.Add;
             store.ShowProgress("Storing row no. 2");

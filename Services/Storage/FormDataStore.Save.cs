@@ -15,7 +15,7 @@ namespace AxPeg.Services.Storage
     /// tree links and image tables. Rows are written through ModTable, the port of the Pascal
     /// modtable cursor (Edit or Append, Submit, Post).
     /// </summary>
-    public sealed partial class StoreData
+    public sealed partial class FormDataStore
     {
         // ---- Save state (Pascal public fields the form runtime sets) -------------------------
 
@@ -254,7 +254,7 @@ namespace AxPeg.Services.Storage
         {
             if (Approval > ApprovalNo && ApprovalStatus.ToLowerInvariant() != "e")
             {
-                throw new StoreDataException("Transaction has been approved by higher authority. Cannot change");
+                throw new FormDataStoreException("Transaction has been approved by higher authority. Cannot change");
             }
 
             if (ControlField != string.Empty)
@@ -263,12 +263,12 @@ namespace AxPeg.Services.Storage
                 int kf = GetFieldIndex(ControlField, 1);
                 if (kf == -1)
                 {
-                    throw new StoreDataException("Invalid control field");
+                    throw new FormDataStoreException("Invalid control field");
                 }
 
                 if (FieldList[kf].Value.ToLowerInvariant() != "t")
                 {
-                    throw new StoreDataException(FieldList[kf].Value);
+                    throw new FormDataStoreException(FieldList[kf].Value);
                 }
             }
 
@@ -280,7 +280,7 @@ namespace AxPeg.Services.Storage
 
             if (PrimaryTableId > 0 && ParentControl > 0 && !NewTrans && !ChildTrans)
             {
-                throw new StoreDataException("Transaction has been exported. Cannot change");
+                throw new FormDataStoreException("Transaction has been exported. Cannot change");
             }
         }
 
@@ -422,7 +422,7 @@ namespace AxPeg.Services.Storage
                 string s = LicenseNoOfTrans(TransType, CompanyName + PrimaryTableName, TableName + "id");
                 if (s != string.Empty)
                 {
-                    throw new StoreDataException(s);
+                    throw new FormDataStoreException(s);
                 }
             }
 
@@ -627,7 +627,7 @@ namespace AxPeg.Services.Storage
             double r = GetParentDocId(parentFrame, rec.ParentRowNo);
             if (r == 0)
             {
-                throw new StoreDataException("ParentRecordId improper");
+                throw new FormDataStoreException("ParentRecordId improper");
             }
 
             mod.Submit("parentrecordid", FloatToStr(r), 'n');
@@ -1053,7 +1053,8 @@ namespace AxPeg.Services.Storage
             {
                 "oracle" => "select sysdate from dual",
                 "ms sql" => "select getdate()",
-                _ => "select now()",
+                // Not now(): Npgsql 6 returns timestamptz as UTC, so CreatedOn / ModifiedOn were saved in UTC.
+                _ => "select localtimestamp",
             };
             List<DataRow> rows = await QueryAsync(sql);
             return rows.Count == 0 ? DateTime.Now : AsDateTime(rows[0][0]);
@@ -1067,12 +1068,12 @@ namespace AxPeg.Services.Storage
         /// </summary>
         private sealed class ModTable
         {
-            private readonly StoreData _owner;
+            private readonly FormDataStore _owner;
             private XdsRecord _record = new();
             private string _table = string.Empty;
             private string _where = string.Empty;
 
-            public ModTable(StoreData owner) => _owner = owner;
+            public ModTable(FormDataStore owner) => _owner = owner;
 
             public bool Editing { get; private set; }
             public bool Inserting { get; private set; }
