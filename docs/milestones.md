@@ -20,7 +20,7 @@ As of 2026-12-17. Built from the AxPeg git history (79 commits since 2026-06-16)
 | M10 | Close the untested actions | | ⏳ |
 | M11 | Business decisions | | ⏳ Waiting on owners |
 | M12 | Save path and amendments end to end | | ⏳ Blocked by M11 |
-| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ |
+| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ RabbitMQ and bell done 2026-12-25, SMTP open |
 | M14 | ARM parity and cleanup | | ⏳ |
 | M15 | Parity with legacy | | ⏳ |
 | M16 | Release | | ⏳ |
@@ -140,8 +140,9 @@ Depends on M11 (B7).
 
 ### M13. Notifications (RabbitMQ + SMTP)
 
-- [ ] Compare `axpeg_notification` payload with a legacy message (or port `uPublishToRMQ.pas`) — #22, #13
-- [ ] Run `ARMPEGNotificationWorkerService` and confirm `axnotify` delivery + Axpert bell
+- [x] Compare `axpeg_notification` payload with a legacy message — #22, #13 (2026-12-25: `scriptsapi` payload from the legacy logs)
+- [x] Run `ARMPEGNotificationWorkerService` and confirm `scriptsapi` delivery + Axpert bell (2026-12-25, new-task notification; needs the application variable `AxSignalRapiURL`)
+- [ ] Test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live
 - [ ] **SMTP:** implement `PublishToRMQ.SendMailAsync` on ARMCommon `EmailSender` (MailKit), SMTP from `axprops` (`AxpertProperties.SmtpHost/Port/User/Pwd`)
   - [ ] Add attachment + HTML body support (ARM `EmailSender` has neither)
   - [ ] Catch send errors (legacy only logged them)

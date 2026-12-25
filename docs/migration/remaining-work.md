@@ -22,14 +22,14 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 - `uASBCommonObj.pas`: licence check, user + password + seed logins, legacy error text (B1)
 - The TEval / TProfitEval parser unit (B3): to confirm the ARM `AxParser`-based expression runtime. StructDef (B2) comes from ARM `AxStructDef`; `uStructDef.pas` is not needed
 - `uASBDataObj.pas`, `uDbCall.pas` (B4): `CheckForAccess`, exact load / validate / save order
-- `uPublishToRMQ.pas`, `uXSMTP.pas`, TPrintDocs (B6): notification payload and mail
+- `uXSMTP.pas`, TPrintDocs (B6): mail. `uPublishToRMQ.pas` is only needed to confirm the notification template column choice
 - `uMDMap.pas`, `Gen_id` (uDBManager): map definitions and id generation
 
 ## 3. Porting and code work
 
 | Work | Status | Issue |
 | --- | --- | --- |
-| Port uPublishToRMQ (compare `axpeg_notification` payload with legacy) | RabbitMQ transport works through ARMPushToQueue; payload is inferred | #22, #13 |
+| Port uPublishToRMQ (compare `axpeg_notification` payload with legacy) | Done 2026-12-25 from the legacy logs; new-task notification reached the Axpert bell. `PostNotify*` templates (approve, reject, return) not tested live | #22, #13 |
 | Port uXSMTP (mail) | Mail only logs and returns '' | #22, #13 |
 | Port `CheckForAccess` | Form access is unchecked | #18 |
 | Verify form runtime value formats and save-result JSON | Built on ARM, not compared | #19 |
@@ -50,7 +50,7 @@ Run the same way as before (Axpert web for records, Postman for AxPeg, `postman/
 - AxCheck (needs a process with a Check level)
 - Amendments: save, accept, discard, return, check
 - Resubmit after a return (bulk1 / bulk2 records are ready for it)
-- Notifications: RabbitMQ messages, mail, the Axpert bell
+- Notifications: the approve, reject and return templates (`PostNotify*`), and mail. New-task notification to the Axpert bell passed on 2026-12-25
 - Return to a named Make level (only an Approve level was named)
 - Bulk approve with a task that belongs to another user in the list
 - Why bulk approve of two tasks took 27 s

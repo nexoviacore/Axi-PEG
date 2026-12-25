@@ -95,7 +95,7 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession` (implemented by `Services/FormRuntime/`, see below) |
 | `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime` (implemented by `AxAmend`), `PendingPegAmendRuntime` (test-only) |
 | `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` (test-only) |
-| `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (notification payload inferred; mail still a stub) |
+| `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (`scriptsapi` notification payload and template lookup follow the legacy logs; mail still a stub) |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IAxPegRepository` |
 
 ---
