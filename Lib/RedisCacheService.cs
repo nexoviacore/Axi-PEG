@@ -85,5 +85,28 @@ namespace AxPeg.Lib
                 await _axExtend.CloseRedisConnectionAsync();
             }
         }
+
+        public async Task<bool> KeyDeleteAsync(string appName, string key)
+        {
+            try
+            {
+                var connected = await _axExtend.OpenRedisConnectionAsync(appName);
+                if (!connected)
+                {
+                    throw new RedisException("Failed to open Redis connection.");
+                }
+
+                var redis = await _axExtend.GetRedis();
+                return await redis.KeyDeleteAsync(key);
+            }
+            catch (Exception ex) when (!(ex is RedisException))
+            {
+                throw new RedisException($"Redis KeyDelete error: {ex.Message}", ex);
+            }
+            finally
+            {
+                await _axExtend.CloseRedisConnectionAsync();
+            }
+        }
     }
 }

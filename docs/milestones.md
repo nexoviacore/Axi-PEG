@@ -20,7 +20,7 @@ As of 2026-12-17. Built from the AxPeg git history (79 commits since 2026-06-16)
 | M10 | Close the untested actions | | ⏳ |
 | M11 | Business decisions | | ⏳ Waiting on owners |
 | M12 | Save path and amendments end to end | | ⏳ Blocked by M11 |
-| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ RabbitMQ and bell done 2026-12-25, SMTP open |
+| M13 | Notifications (RabbitMQ + SMTP) | | ⏳ RabbitMQ and bell done 2026-12-25, mail through AxMessageHub implemented 2026-12-26, first real mail sent |
 | M14 | ARM parity and cleanup | | ⏳ |
 | M15 | Parity with legacy | | ⏳ |
 | M16 | Release | | ⏳ |
@@ -143,10 +143,12 @@ Depends on M11 (B7).
 - [x] Compare `axpeg_notification` payload with a legacy message — #22, #13 (2026-12-25: `scriptsapi` payload from the legacy logs)
 - [x] Run `ARMPEGNotificationWorkerService` and confirm `scriptsapi` delivery + Axpert bell (2026-12-25, new-task notification; needs the application variable `AxSignalRapiURL`)
 - [ ] Test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live
-- [ ] **SMTP:** implement `PublishToRMQ.SendMailAsync` on ARMCommon `EmailSender` (MailKit), SMTP from `axprops` (`AxpertProperties.SmtpHost/Port/User/Pwd`)
-  - [ ] Add attachment + HTML body support (ARM `EmailSender` has neither)
-  - [ ] Catch send errors (legacy only logged them)
-  - [ ] Decide per-user From (`EmailPassword`) vs one configured sender
+- [x] **Mail:** `PublishToRMQ.SendMailAsync` sends through AxMessageHub instead of uXSMTP (`AxMessageHub:EmailUrl`; SMTP from the app's `EmailSettings`)
+  - [ ] Attachments, and cc/bcc fields (AxMessageHub has neither: cc goes in To, bcc as separate mails). HTML body works
+  - [x] Catch send errors (logged; the action still succeeds)
+  - [x] One configured sender for all mail (`EmailPassword` is not used)
+  - [x] Real mail from an action (2026-12-26: AxApprove on NT-RCL-1, accepted by the mail server)
+  - [ ] Stop Axpert's scripts service from also mailing the same template, or recipients may get two mails
 - [ ] Confirm against `uXSMTP.pas` behaviour once the unit is supplied
 
 **Done when:** an action with email enabled delivers the mail and the RMQ notification, matching legacy.

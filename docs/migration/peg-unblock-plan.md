@@ -11,7 +11,7 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 | B3 | Expression parser (`TEval`) | Expressions in forms and process definitions | ✅ Built on ARM `AxParser` (not run yet) | Done* |
 | B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `FormDataStore` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
 | B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | ✅ Ported as `AxAmend` (not run yet) | Done* |
-| B6 | RabbitMQ (working) and mail (open) | Mail (actions still succeed without it) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
+| B6 | RabbitMQ (working) and mail (through AxMessageHub; one real mail sent 2026-12-26) | Mail (actions still succeed without it) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
 | B7 | PEG start on save | Starting a new process from AxPeg | A decision on who saves the form | Decision |
 | B8 | Parity environment | Proving any of it matches the legacy service | Legacy service URL, a non-production DB copy | Setup |
 
@@ -94,13 +94,13 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ---
 
-## B6. RabbitMQ and mail — not blocking; RabbitMQ works, AxPeg mail is still open
+## B6. RabbitMQ and mail — not blocking; RabbitMQ works, mail goes through AxMessageHub
 
-**Today:** RabbitMQ goes through `PublishToRMQ` → ARM's ARMPushToQueue (transport verified against the Docker RabbitMQ on 2026-12-04). The notification payload (queue `axpeg_notification`, `scriptsapi` body with `notifytemplate`) follows the legacy trace logs, because `uPublishToRMQ.pas` is missing. On 2026-12-25 a new-task notification went from AxApprove through `ARMPEGNotificationWorkerService` to the Axpert popup and bell. This needs a template on the task and the application variable `AxSignalRapiURL`. AxPeg's own mail still only logs and returns `''`. Actions still complete.
+**Today:** RabbitMQ goes through `PublishToRMQ` → ARM's ARMPushToQueue (transport verified against the Docker RabbitMQ on 2026-12-04). The notification payload (queue `axpeg_notification`, `scriptsapi` body with `notifytemplate`) follows the legacy trace logs, because `uPublishToRMQ.pas` is missing. On 2026-12-25 a new-task notification went from AxApprove through `ARMPEGNotificationWorkerService` to the Axpert popup and bell. This needs a template on the task and the application variable `AxSignalRapiURL`. AxPeg's own mail goes through AxMessageHub since 2026-12-26 (`AxMessageHubMailer`): after a notification is published, its template in `axnotificationdef` is mailed when `enableemail` is Yes. Mail is off until `AxMessageHub:EmailUrl` is set, and a mail error never fails the action.
 
-**Fix:** port `uXSMTP.pas` (mail build, attachments via TPrintDocs). Send through the existing `Lib/RabbitMQPublisher` / `Lib/EmailService`, pointed at non-production infrastructure for testing (ADR 0010). No outbox or retries (ADR 0011).
+**Open:** attachments (AxMessageHub has no attachment field). No outbox or retries (ADR 0011).
 
-**Done when:** the captured messages and mails match the legacy ones for the same action. Still open: test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live, and port uXSMTP. Outside AxPeg, the email that Axpert sends for a template was refused by the mail server (SendAsDenied: the sender may not send as the user's address).
+**Done when:** the captured messages and mails match the legacy ones for the same action. Still open: test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live. Outside AxPeg, the email that Axpert sends for a template was refused by the mail server (SendAsDenied: the sender may not send as the user's address).
 
 ---
 

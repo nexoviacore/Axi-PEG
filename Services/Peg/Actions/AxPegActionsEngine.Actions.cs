@@ -1056,6 +1056,7 @@ namespace AxPeg.Services.Peg.Actions
                     ctx.IsAmendment = await IsAmendProcessAsync(processName);
                     ctx.IsPEGAttached = !ctx.IsAmendment;
                     ctx.GlobTaskId = taskId;
+                    ctx.Form = null; // load this task's record, not the previous task's
                     JsonObject approveRequest = await PreparePEGAxPEGActionsRequestPayloadAsync(ctx, "axapprove", "approved", Str(row, "Transid"),
                         taskId, processName, Str(row, "TaskName"), Str(row, "KeyField"), Str(row, "Keyvalue"));
                     string result = await AxApproveAsync(ctx, approveRequest);

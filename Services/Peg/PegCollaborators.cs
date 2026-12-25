@@ -11,6 +11,9 @@ namespace AxPeg.Services.Peg
         Task DoAutoForwardForSameUserAsync(PegContext context, string taskId);
         Task CallPEGApproveUsingTaskIdAsync(PegContext context, string taskId);
         Task DoAutoApprovalForOrphanTasksAsync(PegContext context, string transId, string taskId, string processName, string taskName, string keyField, string keyValue);
+
+        /// <summary>Sends the template mails held during the transaction; the caller calls it after its commit.</summary>
+        Task SendHeldMailsAsync(PegContext context);
     }
 
     /// <summary>

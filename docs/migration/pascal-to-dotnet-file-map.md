@@ -95,7 +95,9 @@ Which .NET files hold the port of each Pascal file in `PegModulesPascal/`, and w
 | `Services/Peg/Actions/IPegFormRuntime.cs` | Seam for TASBDataObj / TDbCall / TStructDef / TEval: `IPegFormRuntime`, `IPegFormSession` (implemented by `Services/FormRuntime/`, see below) |
 | `Services/Peg/Actions/IPegAmendRuntime.cs` | Seam for uAxAmend (AcceptAmend, DiscardAmend): `IPegAmendRuntime` (implemented by `AxAmend`), `PendingPegAmendRuntime` (test-only) |
 | `Services/Peg/Actions/IPegActionsMessaging.cs` | Seam for uPublishToRMQ and uXSMTP: `IPegActionsMessaging`, `PendingPegActionsMessaging` (test-only) |
-| `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (`scriptsapi` notification payload and template lookup follow the legacy logs; mail still a stub) |
+| `Services/Peg/Actions/PublishToRMQ.cs` | TPublishToRMQ over ARM's ARMPushToQueue: implements `IPegActionsMessaging` and `IPegNotificationPublisher` (`scriptsapi` notification payload and template lookup follow the legacy logs; mail goes to `AxMessageHubMailer`) |
+| `Services/Peg/Actions/AxMessageHubMailer.cs` | Replaces uXSMTP: posts the mail to the AxMessageHub service |
+| `Services/Peg/Actions/AxPegActionsEngine.TemplateMail.cs` | Mail of a task's notification template (`axnotificationdef`); no Pascal counterpart |
 | Shared helpers | `PegSqlBase`, `PegLegacy`, `IAxRuntime`, `IAxPegRepository` |
 
 ---
@@ -160,7 +162,7 @@ These throw `NotSupportedException` (or only log) until the missing Axpert unit 
 
 | Stub | File | Missing Pascal unit |
 | --- | --- | --- |
-| `PendingPegActionsMessaging` (test-only; mail in `PublishToRMQ` is also still a stub) | `Services/Peg/Actions/IPegActionsMessaging.cs` | uXSMTP |
+| `PendingPegActionsMessaging` (test-only) | `Services/Peg/Actions/IPegActionsMessaging.cs` | uPublishToRMQ, uXSMTP |
 
 ## Earlier partial ports (before this migration)
 

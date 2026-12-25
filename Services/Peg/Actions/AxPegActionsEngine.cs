@@ -59,6 +59,7 @@ namespace AxPeg.Services.Peg.Actions
             HostFormSession = hostFormSession,
             ShortDateFormat = ctx.ShortDateFormat,
             LongTimeFormat = ctx.LongTimeFormat,
+            MailOutbox = ctx.MailOutbox,
         };
 
         private static PegStructInfo RequireStruct(PegActionsContext ctx, string routine) =>

@@ -106,6 +106,9 @@ namespace AxPeg.Services.Peg.Actions
         public bool IsTaskNotification { get; set; }
         public List<PegNotification> PendingNotifications { get; } = new();
 
+        /// <summary>The template mails of the request; child contexts share it.</summary>
+        public PegMailOutbox MailOutbox { get; init; } = new();
+
         /// <summary>
         /// PushMessagesToRMQ keeps the queued notifications: set by a caller that commits after
         /// the action and publishes them itself (the TAxPEGActions copies committed first).

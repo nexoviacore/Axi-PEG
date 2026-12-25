@@ -46,6 +46,9 @@ namespace AxPeg.Services.Peg.Actions
             return _engine.CallPEGApproveUsingTaskIdAsync(actions, taskId);
         }
 
+        public Task SendHeldMailsAsync(PegContext context) =>
+            _engine.SendHeldMailsAsync(CreateContext(context, context.TransType, hostFormSession: null));
+
         private static PegActionsContext CreateContext(PegContext context, string transType, IPegFormSession? hostFormSession) => new()
         {
             SessionUserName = context.UserName,
@@ -54,6 +57,7 @@ namespace AxPeg.Services.Peg.Actions
             HostFormSession = hostFormSession,
             ShortDateFormat = context.ShortDateFormat,
             LongTimeFormat = context.LongTimeFormat,
+            MailOutbox = context.MailOutbox,
         };
     }
 }

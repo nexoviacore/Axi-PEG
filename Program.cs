@@ -28,7 +28,8 @@ builder.Services.AddScoped<AxPeg.Lib.Interfaces.IAxRuntime, AxPeg.Lib.AxRuntime>
 // Form runtime on the ARM microservice libraries (AxStructDef, AxParser, AxValidate) + the ported FormDataStore.
 builder.Services.AddScoped<AxPeg.Services.FormRuntime.ArmAxpertRuntime>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegFormRuntime, AxPeg.Services.FormRuntime.ArmFormRuntime>();
-// RabbitMQ (uPublishToRMQ: TPublishToRMQ) through ARM's ARMPushToQueue; mail (uXSMTP) is still a stub inside it.
+// RabbitMQ (uPublishToRMQ: TPublishToRMQ) through ARM's ARMPushToQueue; mail (uXSMTP) through AxMessageHub.
+builder.Services.AddScoped<AxPeg.Services.Peg.Actions.AxMessageHubMailer>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.PublishToRMQ>();
 builder.Services.AddScoped<AxPeg.Services.Peg.Actions.IPegActionsMessaging>(sp => sp.GetRequiredService<AxPeg.Services.Peg.Actions.PublishToRMQ>());
 // Amendments (uAxAmend: TAxAmend): one object serves SaveAmend (TAxPEG) and AcceptAmend / DiscardAmend (the actions).

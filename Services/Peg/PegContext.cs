@@ -112,6 +112,9 @@ namespace AxPeg.Services.Peg
         /// <summary>PublishMsgObjList: queued RabbitMQ publish requests.</summary>
         public List<PegNotification> PendingNotifications { get; } = new();
 
+        /// <summary>The template mails of the actions this context starts (see IPegTaskActions.SendHeldMailsAsync).</summary>
+        public Actions.PegMailOutbox MailOutbox { get; } = new();
+
         /// <summary>IsPegEdit: the form allows editing while PEG is active (host input).</summary>
         public bool IsPegEdit { get; set; }
 

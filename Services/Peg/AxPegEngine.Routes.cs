@@ -29,6 +29,7 @@ namespace AxPeg.Services.Peg
 
                 inTransaction = false;
                 await _db.CommitTransactionAsync();
+                await _actions.SendHeldMailsAsync(ctx);
                 return canInitiate;
             }
             catch (Exception ex)

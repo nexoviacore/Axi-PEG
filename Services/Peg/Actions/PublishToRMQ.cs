@@ -34,12 +34,14 @@ namespace AxPeg.Services.Peg.Actions
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IAppSettingsService _appSettings;
         private readonly IAxPegRepository _db;
+        private readonly AxMessageHubMailer _mailer;
 
-        public PublishToRMQ(IHttpClientFactory httpClientFactory, IAppSettingsService appSettings, IAxPegRepository db)
+        public PublishToRMQ(IHttpClientFactory httpClientFactory, IAppSettingsService appSettings, IAxPegRepository db, AxMessageHubMailer mailer)
         {
             _httpClientFactory = httpClientFactory;
             _appSettings = appSettings;
             _db = db;
+            _mailer = mailer;
         }
 
         /// <summary>PublishMessage for a TAxPEGActions notification.</summary>
@@ -59,12 +61,10 @@ namespace AxPeg.Services.Peg.Actions
         public Task PushSaveDataAsync(PegContext context, string queueName, string apiPayload, string rmqApiUrl, string scriptsApiUrl) =>
             PushMessageToRMQAsync(rmqApiUrl, queueName, scriptsApiUrl, apiPayload, 0, "save data");
 
-        /// <summary>TXSMTP.SendMail: uXSMTP.pas is not available, so mail is still not sent.</summary>
-        public Task<string> SendMailAsync(PegActionsContext context, XElement mail)
-        {
-            Log.Warning("PEG mail notification not sent: uXSMTP.pas is not available to migrate.");
-            return Task.FromResult(string.Empty);
-        }
+        /// <summary>TXSMTP.SendMail, through AxMessageHub.</summary>
+        public Task<string> SendMailAsync(PegActionsContext context, XElement mail) => _mailer.SendAsync(context.AppName, mail);
+
+        public bool MailEnabled => _mailer.Enabled;
 
         private async Task PublishMessageAsync(string appName, string userName, string recordId, PegNotification n)
         {
@@ -116,7 +116,7 @@ namespace AxPeg.Services.Peg.Actions
         /// TaskNotification; an acted task uses the column of its action. '' when none is set or the
         /// lookup fails (logged, as in the Pascal), and then nothing is published.
         /// </summary>
-        private async Task<string> NotificationTemplateAsync(PegNotification n)
+        public async Task<string> NotificationTemplateAsync(PegNotification n)
         {
             string column = n.IsTaskNotification ? "TaskNotification" : n.ServiceName.ToLowerInvariant() switch
             {
