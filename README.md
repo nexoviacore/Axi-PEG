@@ -34,21 +34,22 @@ AxPeg/
 ├── Controllers/
 │   └── SBPegRestController.cs          # HTTP API endpoints (/api/v1/SBPegRest)
 ├── Dtos/
-│   ├── Request/                        # Payload contracts (InitiateRequest, ActionRequest)
+│   ├── Request/                        # Payload contracts (InitiateRequest)
 │   └── Response/                       # Standard response contract (ServiceResponse<T>)
 ├── Services/
-│   ├── Interfaces/                     # Service abstractions (IAxPegService, IAxPegActionsService, etc.)
-│   ├── AxPegService.cs                 # Process state evaluator & subtask tree validator
-│   ├── AxPegActionsService.cs          # Task lifecycle executor (Approve, Reject, Forward, Return)
-│   └── SBPegRestService.cs             # Legacy payload transformation & XML/JSON serializers
+│   ├── Interfaces/                     # Service abstractions (IAxPegEngine)
+│   ├── Storage/                        # FormDataStore: port of uStoredata 2.pas (TStoreData)
+│   ├── Peg/                            # AxPegEngine: port of uAxPEG 1.pas (TAxPEG)
+│   ├── Peg/Actions/                    # AxPegActionsEngine: port of uAxPEGActions 1.pas (TAxPEGActions)
+│   ├── PegRest/                        # AsbPegRestEngine: port of uASBPegRestObj.pas (TASBPegObj)
+│   └── FormRuntime/                    # Form runtime on ARM's AxStructDef / AxParser / AxValidate
 ├── Repositories/
 │   ├── Interfaces/                     # Data access abstractions
-│   └── StoreDataRepository.cs          # Database operations, sequence generation, change history
+│   └── AxPegRepository.cs          # Database operations, sequence generation, change history
 ├── Lib/
 │   ├── Interfaces/                     # Infrastructure service abstractions
 │   ├── RedisCacheService.cs            # Redis cache integration
-│   ├── RabbitMQPublisher.cs            # RabbitMQ notification publisher
-│   └── EmailService.cs                 # SMTP email notification dispatch
+│   └── AxRuntime.cs                    # Axpert runtime helpers (Gen_id, timestamps)
 ├── Exceptions/
 │   ├── CustomExceptions.cs             # Domain exception types
 │   └── GlobalExceptionMiddleware.cs    # Global exception handler middleware
@@ -60,50 +61,63 @@ AxPeg/
 
 | Legacy Delphi Module | Modern .NET Component | Primary Responsibility |
 | :--- | :--- | :--- |
-| `uStoredata 2.pas` | `StoreDataRepository.cs` | Transactions, sequence generators, history recording, site sync |
-| `uAxPEG 1.pas` | `AxPegService.cs` | Task limits, process evaluation, subtask trees, parameter parsing |
-| `uAxPEGActions 1.pas` | `AxPegActionsService.cs` | Task lifecycle actions (Approve, Reject, Forward, Return) |
-| `uASBPegRestObj.pas` | `SBPegRestService.cs` | Legacy payload transformations, XML/JSON conversion |
+| `uStoredata 2.pas` | `Services/Storage/FormDataStore*.cs` | Form load/save, sequences, history, outbound |
+| `uAxPEG 1.pas` | `Services/Peg/AxPegEngine*.cs` | Process evaluation, task creation, status, amendments |
+| `uAxPEGActions 1.pas` | `Services/Peg/Actions/AxPegActionsEngine*.cs` | Task actions (Approve, Reject, Forward, Return, Check, Send, ...) |
+| `uASBPegRestObj.pas` | `Services/PegRest/AsbPegRestEngine*.cs` | REST actions behind `SBPegRestController` |
+
+File-level detail: `docs/migration/pascal-to-dotnet-file-map.md`.
 
 ---
 
 ## API Reference
 
-All endpoints are versioned under `/api/v1/SBPegRest` and return standardized `ServiceResponse<T>` payloads.
+All endpoints are versioned under `/api/v1/SBPegRest` and need the AxAuth bearer token (`Authorization: Bearer <token>`), checked as ARM's AxPut does.
 
-### Endpoints Overview
+The PEG action routes (`GetMetaData`, `AxApprove`, `AxReject`, `AxCheck`, `AxForward`, `AxReturn`, `AxSend`, `AxWithdraw`, `AxSkip`, `AxRecall`) take the ARM AxPut shape, `ARMSessionId` at the top level next to the action object, and answer the legacy JSON with HTTP 200 (errors in the body):
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/v1/SBPegRest/CanInitiate` | Evaluates if a workflow task can be initiated |
-| `POST` | `/api/v1/SBPegRest/Approve` | Approves an active task |
-| `POST` | `/api/v1/SBPegRest/Reject` | Rejects an active task |
-| `POST` | `/api/v1/SBPegRest/Forward` | Forwards a task to another user |
-| `POST` | `/api/v1/SBPegRest/Return` | Returns a task to the prior step |
-| `GET`  | `/api/v1/SBPegRest/IsV2Process` | Checks if a process definition is PEGV2 |
+```json
+{
+  "ARMSessionId": "<from the AxAuth login>",
+  "axapprove": {
+    "trace": "true",
+    "transid": "pthy",
+    "taskid": "100000000024449",
+    "taskname": "Approver2 - PEG Test Form",
+    "processname": "PEG TEST",
+    "keyfield": "status",
+    "keyvalue": "...",
+    "statusreason": "",
+    "statustext": "Approved from Postman",
+    "nextleveltask": "",
+    "ispeg": "true",
+    "userdata": {}
+  }
+}
+```
+
+The app, user and password come from the ARM session, and each route sets `status` itself (the values ARM's `ARMPEG.cs` sends: approved, rejected, checked, forwarded, returned, checked for AxSend, skipped; withdrawn and recalled). `CanInitiate` (body) and `IsV2Process` (query string) also take `ARMSessionId` instead of an app name, and answer `ServiceResponse<T>`. No route takes `axpapp` / `appName`: the application is always the ARM session's `APPNAME`, as in AxPut.
 
 ### Request & Response Examples
 
-#### Approve Task (`POST /api/v1/SBPegRest/Approve`)
+#### CanInitiate (`POST /api/v1/SBPegRest/CanInitiate`)
 
 **Request Body:**
 ```json
 {
-  "appName": "ProductionApp",
-  "taskId": "TASK-100234",
-  "userName": "john.doe",
-  "comments": "Approved after document verification"
+  "ARMSessionId": "<from the AxAuth login>",
+  "processName": "PEG TEST",
+  "taskName": "Approver2 - PEG Test Form",
+  "indexNo": "1",
+  "keyValue": "..."
 }
 ```
 
-**Response Body:**
-```json
-{
-  "success": true,
-  "message": "Task approved successfully.",
-  "data": true
-}
-```
+#### IsV2Process (`GET /api/v1/SBPegRest/IsV2Process?ARMSessionId=...&processName=PEG%20TEST`)
+
+#### Responses
+
+A PEG action answers the legacy JSON, for example `{"status":"success","msg":"AxApprove completed successfully."}`. A missing or invalid `ARMSessionId` answers HTTP 400 as AxPut does, for example `{"result":{"messagetype":"Custom","message":"SessionId is not valid"}}`.
 
 > [!TIP]
 > Swagger UI is enabled in development mode for interactive API exploration at `http://localhost:5012/swagger/index.html`.

@@ -1,0 +1,1936 @@
+{
+  "info": {
+    "_postman_id": "f7293183-f8db-4481-8338-ede39115273c",
+    "name": "AxPeg - SBPegRest",
+    "description": "AxPeg (.NET port of the legacy ASBPegRest PEG service). Every route needs the AxAuth bearer token (Authorization: Bearer {{armToken}}, set on the collection), and every action takes the ARM AxPut shape: {\"ARMSessionId\": \"...\", \"<action>\": {...fields}} (for example {\"ARMSessionId\": \"...\", \"axapprove\": {\"transid\": ..., ...}}). axpapp, username, password, seed and s come from the ARM session and status is set by the route, so the body carries none of them. Auth is ARM AxPut's: a missing or invalid token answers 401; a missing or invalid ARMSessionId answers HTTP 400 {\"result\":{\"messagetype\":\"Custom\",\"message\":...}}. Otherwise actions answer HTTP 200 with the result or error in the body.\n\nGet ARMSessionId and armToken for a logged-in user with postman/Get-ArmSession.ps1 <user> (or from the AxAuth login response) and put them in the environment. The action runs as that session's user, so log in as the user who owns the task.\n\nRun order: 1. Validation (needs a valid token; only 'missing ARMSessionId' answers without a live session). 2-3 need a dev database and real open tasks (fill the environment).\n\nFixtures: scenario requests use their own prefix (check_, forward_, return_, retprior_, branch_, bulk_, amend_) because each action needs a task on a level that allows it. An action consumes its task: refill the fixture after a successful run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Session (AxAuth Signin + ARM SaveData)",
+      "description": "Sign in as one user (sets ARMSessionId and armToken in the environment), then optionally create a PEG record with SaveData. Needs AxAuth on authUrl and ARM_APIs on armApiUrl. Put each user's plain password in pwd_<user> in your local environment only.",
+      "item": [
+        {
+          "name": "AxAuth Signin - salmansheriff001",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'salmansheriff001');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"salmansheriff001\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "AxAuth Signin - salmansheriff9944",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'salmansheriff9944');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"salmansheriff9944\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "AxAuth Signin - admin",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('signinUser', 'admin');",
+                  "// AxAuth checks Password == md5(seed + md5(plain)), lowercase hex (AxAuth LoginService.cs:690).",
+                  "const user = pm.variables.get('signinUser');",
+                  "const plain = pm.environment.get('pwd_' + user);",
+                  "if (!plain) { throw new Error('Set pwd_' + user + ' (plain password) in your environment first.'); }",
+                  "const seed = '123456'; // fixed seed, as the team's AxAuth login payload (password 'agile' -> 40e39203e4447a772d07710cf788eeb1)",
+                  "pm.variables.set('seed', seed);",
+                  "pm.variables.set('pwdHash', CryptoJS.MD5(seed + CryptoJS.MD5(plain).toString()).toString());",
+                  "pm.variables.set('loginSessionId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const r = body.result || body;",
+                  "pm.test('Signin succeeded', () => pm.expect(String(r.Success ?? r.success)).to.eql('true'));",
+                  "// Every AxPeg request then runs as this user.",
+                  "if (r.ARMSessionId) { pm.environment.set('ARMSessionId', r.ARMSessionId); }",
+                  "if (r.token) { pm.environment.set('armToken', r.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{authUrl}}/api/v1/Signin",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"AppName\": \"{{appName}}\",\n  \"UserName\": \"admin\",\n  \"Password\": \"{{pwdHash}}\",\n  \"Seed\": \"{{seed}}\",\n  \"SessionId\": \"{{loginSessionId}}\",\n  \"Trace\": true,\n  \"ClearPreviousSession\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "ARM SaveData - create PEG record (pthy)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('SaveData succeeded', () => pm.expect(body.success).to.eql(true));",
+                  "if (body.data && body.data.recordid) { pm.environment.set('recordid', String(body.data.recordid)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{armApiUrl}}/api/v1/SaveData",
+            "description": "ARM_APIs SaveData forwards to the legacy ASBTStructRest savedata, which runs PEG after the save (creates axactivetasks / axactivetaskstatus). ARM AxPut does not run PEG.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"TransId\": \"{{transid}}\",\n  \"RecordId\": \"0\",\n  \"Trace\": true,\n  \"RecData\": [\n    {\n      \"axp_recid1\": [\n        {\n          \"rowno\": \"001\",\n          \"text\": \"0\",\n          \"columns\": {\n            \"{{keyfield}}\": \"{{savedata_keyvalue}}\"\n          }\n        }\n      ]\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Validation (no database)",
+      "description": "Request validation that answers before any database work. Needs the bearer token and, except for missing ARMSessionId, a live ARM session.",
+      "item": [
+        {
+          "name": "AxApprove - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing transid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: Transid not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"Transid not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a live ARM session (Redis); no database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - missing taskid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: TaskId not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"TaskId not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a live ARM session (Redis); no database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreject\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSend - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSend"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axsend\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxCheck - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxCheck",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxCheck"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axcheck\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxForward - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxForward",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxForward"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axforward\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axreturn\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxWithdraw - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxWithdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxWithdraw"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axwithdraw\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSkip - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSkip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSkip"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axskip\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxRecall - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxRecall",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxRecall"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"axrecall\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GetMetaData - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400 (as ARM AxPut)', () => pm.response.to.have.status(400));",
+                  "pm.test('Fails with: ARMSessionId cannot be empty', () => {",
+                  "    pm.expect(body.result.messagetype).to.eql('Custom');",
+                  "    pm.expect(body.result.message).to.include(\"'ARMSessionId' cannot be empty\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/GetMetaData",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "GetMetaData"
+              ]
+            },
+            "description": "No ARMSessionId: refused as ARM AxPut does (HTTP 400), before any session or database work.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"getmetadata\": {\n    \"trace\": \"true\",\n    \"processname\": \"{{processname}}\",\n    \"taskname\": \"{{taskname}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GetMetaData - missing processname",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Fails with: ProcessName not specified', () => {",
+                  "    pm.expect(body.status).to.eql('failed');",
+                  "    pm.expect(body.msg).to.include(\"ProcessName not specified\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/GetMetaData",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "GetMetaData"
+              ]
+            },
+            "description": "Needs a live ARM session (Redis); no database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"getmetadata\": {\n    \"trace\": \"true\",\n    \"taskname\": \"{{taskname}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. PEG actions",
+      "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+      "item": [
+        {
+          "name": "AxApprove",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. userdata: the form's field values to save with the approval ({} saves nothing).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Approved from Postman\",\n    \"nextleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreject\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Rejected from Postman\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxCheck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxCheck",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxCheck"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. Fixture check_*: an open Check task (processtest, level 2). Fixture left empty: no test user has an open task of this kind in devpgbase114; fill the check_* variables before running.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axcheck\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{check_transid}}\",\n    \"taskid\": \"{{check_taskid}}\",\n    \"taskname\": \"{{check_taskname}}\",\n    \"processname\": \"{{check_processname}}\",\n    \"keyfield\": \"{{check_keyfield}}\",\n    \"keyvalue\": \"{{check_keyvalue}}\",\n    \"statustext\": \"Checked from Postman\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxForward",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxForward",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxForward"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. Fixture forward_*: an open task on a level with approve_forwardto set (PEG TEST, level 2).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axforward\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{forward_transid}}\",\n    \"taskid\": \"{{forward_taskid}}\",\n    \"taskname\": \"{{forward_taskname}}\",\n    \"processname\": \"{{forward_processname}}\",\n    \"keyfield\": \"{{forward_keyfield}}\",\n    \"keyvalue\": \"{{forward_keyvalue}}\",\n    \"statustext\": \"Forwarded from Postman\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - to initiator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. Fixture return_*: an open task on a returnable level (work from home request, level 2). returnto: 0 initiator, 1 prior index; or name a level in returnleveltask.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreturn\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{return_transid}}\",\n    \"taskid\": \"{{return_taskid}}\",\n    \"taskname\": \"{{return_taskname}}\",\n    \"processname\": \"{{return_processname}}\",\n    \"keyfield\": \"{{return_keyfield}}\",\n    \"keyvalue\": \"{{return_keyvalue}}\",\n    \"statustext\": \"Returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSend",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSend"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axsend\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"sendtouser\": \"{{sendtouser}}\",\n    \"sendtoactor\": \"\",\n    \"comments\": \"Sent from Postman\",\n    \"recordid\": \"{{recordid}}\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxWithdraw",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxWithdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxWithdraw"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axwithdraw\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Withdrawn from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxSkip",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxSkip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxSkip"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axskip\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxRecall",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxRecall",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxRecall"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axrecall\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"comments\": \"Recalled from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GetMetaData",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No error in body', () => pm.expect(pm.response.json().error, JSON.stringify(pm.response.json())).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/GetMetaData",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "GetMetaData"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"getmetadata\": {\n    \"trace\": \"true\",\n    \"processname\": \"{{processname}}\",\n    \"taskname\": \"{{taskname}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - bulk approve",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. The inbox's Bulk Approve. bulkapprove 'true' skips the task checks and approves every task id in the comma list bulk_taskids that is assigned to the session's user (Pascal TAxPEGActions.DoBulkAxApprove). Fixture: two open pegtest tasks of admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"bulkapprove\": \"true\",\n    \"taskid\": \"{{bulk_taskids}}\",\n    \"statusreason\": \"\",\n    \"statustext\": \"Bulk approved from Postman\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - with reason and userdata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. Approve reasons/comments plus edited form values: userdata is a flat {field: value} object saved through SaveForm (on approve the key field is replaced by keyvalue). Uses the main fixture; it competes with the plain AxApprove for the same task.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{transid}}\",\n    \"taskid\": \"{{taskid}}\",\n    \"taskname\": \"{{taskname}}\",\n    \"processname\": \"{{processname}}\",\n    \"keyfield\": \"{{keyfield}}\",\n    \"keyvalue\": \"{{keyvalue}}\",\n    \"statusreason\": \"Approved with reason from Postman\",\n    \"statustext\": \"Approved with comments from Postman\",\n    \"nextleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {\n      \"{{keyfield}}\": \"{{keyvalue}}\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - to prior index",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. returnto 1 returns to the previous index. Fixture retprior_*: an open task on a level with return_to_priorindex = T (pegstatus, level 2). Fixture left empty: no test user has an open task of this kind in devpgbase114; fill the retprior_* variables before running.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreturn\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{retprior_transid}}\",\n    \"taskid\": \"{{retprior_taskid}}\",\n    \"taskname\": \"{{retprior_taskname}}\",\n    \"processname\": \"{{retprior_processname}}\",\n    \"keyfield\": \"{{retprior_keyfield}}\",\n    \"keyvalue\": \"{{retprior_keyvalue}}\",\n    \"statustext\": \"Returned to prior index from Postman\",\n    \"returnto\": \"1\",\n    \"returnleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - to named level",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. returnleveltask names the level to return to. Uses the retprior_* fixture, so it competes with 'AxReturn - to prior index' for the same task. Fixture left empty: no test user has an open task of this kind in devpgbase114; fill the retprior_* variables before running.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreturn\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{retprior_transid}}\",\n    \"taskid\": \"{{retprior_taskid}}\",\n    \"taskname\": \"{{retprior_taskname}}\",\n    \"processname\": \"{{retprior_processname}}\",\n    \"keyfield\": \"{{retprior_keyfield}}\",\n    \"keyvalue\": \"{{retprior_keyvalue}}\",\n    \"statustext\": \"Returned to a named level from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"{{retprior_returnlevel}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxApprove - branched process (If/Else)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Needs a dev database with an open task, and a live ARM session of the user who owns the task. A process with If / Else / End steps. Fixture branch_*: the Else-branch approval of TestProcess (level 5, the last level). Fixture left empty: no test user has an open task of this kind in devpgbase114; fill the branch_* variables before running.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{branch_transid}}\",\n    \"taskid\": \"{{branch_taskid}}\",\n    \"taskname\": \"{{branch_taskname}}\",\n    \"processname\": \"{{branch_processname}}\",\n    \"keyfield\": \"{{branch_keyfield}}\",\n    \"keyvalue\": \"{{branch_keyvalue}}\",\n    \"statustext\": \"Approved on a branched process from Postman\",\n    \"nextleveltask\": \"\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Amendment (uAxAmend)",
+      "description": "Amendment flow (uAxAmend). Needs an amendment-enabled form whose saved record ({{recordid}}) has a pending amendment in AxAmend, plus a live ARM session of the task's user. ",
+      "item": [
+        {
+          "name": "AxApprove - amendment (AcceptAmend on final approval)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});",
+                  "// On the final approval AcceptAmend restores the amendment into the record and saves it:",
+                  "// check the record's fields in the database, and the 'AxAmend/AcceptAmend' lines in the AxPeg console."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxApprove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxApprove"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus a live ARM session of the task's user. On a non-final level this only approves; on the final level it runs AcceptAmend.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axapprove\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"statustext\": \"Amendment approved from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReject - amendment (DiscardAmend)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});",
+                  "// DiscardAmend keeps the AxAmend rows, as the Pascal does (it returns before deleting)."
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReject"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus a live ARM session of the task's user. Rejecting runs DiscardAmend, which keeps the AxAmend rows (Pascal parity).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreject\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"statustext\": \"Amendment rejected from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxReturn - amendment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxReturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxReturn"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus a live ARM session of the task's user. The form's amendment Return button (AmdReturnWS). The level must be returnable.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axreturn\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"statustext\": \"Amendment returned from Postman\",\n    \"returnto\": \"0\",\n    \"returnleveltask\": \"\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxCheck - amendment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200 (legacy services answer errors in the body)', () => pm.response.to.have.status(200));",
+                  "pm.test('Action succeeded', () => {",
+                  "    const err = body.error || body;",
+                  "    pm.expect(err.status, JSON.stringify(body)).to.eql('success');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/AxCheck",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "AxCheck"
+              ]
+            },
+            "description": "Amendment flow (uAxAmend). Fixture amend_*: an open task on an amendment-enabled form whose record (amend_recordid) has a pending amendment in AxAmend (Simple Form 4 PEG), plus a live ARM session of the task's user. Needs a Check level: no amendment-enabled process in devpgbase114 has one yet, so point amend_* at such a task before running this.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axcheck\": {\n    \"trace\": \"true\",\n    \"transid\": \"{{amend_transid}}\",\n    \"taskid\": \"{{amend_taskid}}\",\n    \"taskname\": \"{{amend_taskname}}\",\n    \"processname\": \"{{amend_processname}}\",\n    \"keyfield\": \"{{amend_keyfield}}\",\n    \"keyvalue\": \"{{amend_keyvalue}}\",\n    \"statustext\": \"Amendment checked from Postman\",\n    \"isamendment\": \"true\",\n    \"recordid\": \"{{amend_recordid}}\",\n    \"ispeg\": \"true\",\n    \"userdata\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Older routes",
+      "description": "CanInitiate / IsV2Process on AxPegService.",
+      "item": [
+        {
+          "name": "CanInitiate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Answered (200 can initiate, 400 cannot)', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/CanInitiate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "CanInitiate"
+              ]
+            },
+            "description": "ServiceResponse wrapper route (AxPegService). Needs a dev database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"processName\": \"{{processname}}\",\n  \"taskName\": \"{{taskname}}\",\n  \"indexNo\": \"1\",\n  \"keyValue\": \"{{keyvalue}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "IsV2Process",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/SBPegRest/IsV2Process?ARMSessionId={{ARMSessionId}}&processName={{processname}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "SBPegRest",
+                "IsV2Process"
+              ],
+              "query": [
+                {
+                  "key": "ARMSessionId",
+                  "value": "{{ARMSessionId}}"
+                },
+                {
+                  "key": "processName",
+                  "value": "{{processname}}"
+                }
+              ]
+            },
+            "description": "ServiceResponse wrapper route (AxPegService). Needs a dev database."
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Response is JSON', () => pm.response.to.be.json);"
+        ]
+      }
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{armToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}
