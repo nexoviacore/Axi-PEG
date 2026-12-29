@@ -41,7 +41,6 @@ namespace AxPeg.Services.Peg.Actions
                 else
                 {
                     await _messaging.PublishMessageAsync(ctx, message);
-                    await SendTemplateMailAsync(ctx, message);
                 }
             }
             catch (Exception ex)
@@ -70,7 +69,6 @@ namespace AxPeg.Services.Peg.Actions
                 {
                     Log.Debug("Processing message for task {TaskName}", message.TaskName);
                     await _messaging.PublishMessageAsync(ctx, message);
-                    await SendTemplateMailAsync(ctx, message);
                 }
             }
             catch (Exception ex)

@@ -191,8 +191,6 @@ namespace AxPeg.Services.PegRest
                     catch (Exception e)
                     {
                         Log.Debug("{ServiceName}/Error in Commit : {Message}", serviceName, e.Message);
-                        ctx.MailOutbox.Held.Clear();
-                        ctx.MailOutbox.Closed = true;
                     }
 
                     // The notifications queued during the action are published after the commit.
@@ -200,8 +198,6 @@ namespace AxPeg.Services.PegRest
                     {
                         await _actions.PushMessagesToRMQAsync(ctx);
                     }
-
-                    await _actions.SendHeldMailsAsync(ctx);
                 }
 
                 result = ParseAsciiJson(AxPegActionsEngine.RemoveSplitCharAndMakeValidJsonStr(jsonResult));
@@ -457,7 +453,6 @@ namespace AxPeg.Services.PegRest
                     throw new InvalidOperationException(e.Message, e);
                 }
 
-                await _actions.SendHeldMailsAsync(actions);
                 Log.Debug("Do{ServiceName} ends.", serviceName);
                 result = action == DelegatedAction.Recall
                     ? ParseJson(jsonResult)

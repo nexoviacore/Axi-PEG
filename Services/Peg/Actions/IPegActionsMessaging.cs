@@ -6,8 +6,9 @@ namespace AxPeg.Services.Peg.Actions
 {
     /// <summary>
     /// The delivery side of TAxPEGActions notifications: TPublishToRMQ.PublishMessage
-    /// (uPublishToRMQ.pas) and TXSMTP.SendMail (uXSMTP.pas, replaced by a queue to AxMessageHub).
-    /// Neither unit was part of the provided legacy sources. No outbox and no retries (ADR 0011).
+    /// (uPublishToRMQ.pas) and TXSMTP.SendMail (uXSMTP.pas). Neither unit was part of the
+    /// provided legacy sources, so their message formats cannot be ported yet. Delivery
+    /// behavior stays as it was: no outbox and no retries (ADR 0011).
     /// </summary>
     public interface IPegActionsMessaging
     {
@@ -15,16 +16,10 @@ namespace AxPeg.Services.Peg.Actions
         Task PublishMessageAsync(PegActionsContext context, PegNotification notification);
 
         /// <summary>
-        /// TXSMTP.SendMail(mail) through the mail queue. Returns 'Success' when queued, or '' when it
-        /// was not (logged, not raised).
+        /// AxProvider.SetMailVars(mail) and TXSMTP.SendMail(mail) for the loaded form
+        /// (attachments printed through TPrintDocs). Returns the SendMail result.
         /// </summary>
         Task<string> SendMailAsync(PegActionsContext context, XElement mail);
-
-        /// <summary>Whether mail delivery is configured.</summary>
-        bool MailEnabled { get; }
-
-        /// <summary>The notification template of the task's definition; '' when none is set.</summary>
-        Task<string> NotificationTemplateAsync(PegNotification notification);
     }
 
     public sealed class PendingPegActionsMessaging : IPegActionsMessaging
@@ -37,12 +32,8 @@ namespace AxPeg.Services.Peg.Actions
 
         public Task<string> SendMailAsync(PegActionsContext context, XElement mail)
         {
-            Log.Warning("PEG mail notification not sent: no mail delivery in this stub.");
+            Log.Warning("PEG mail notification not sent: uXSMTP.pas is not available to migrate.");
             return Task.FromResult(string.Empty);
         }
-
-        public bool MailEnabled => false;
-
-        public Task<string> NotificationTemplateAsync(PegNotification notification) => Task.FromResult(string.Empty);
     }
 }

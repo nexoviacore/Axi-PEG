@@ -1,6 +1,8 @@
 using System;
 using System.Data;
 using System.Globalization;
+using System.Net.Http;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.Xml.Linq;
@@ -29,17 +31,15 @@ namespace AxPeg.Services.Peg.Actions
         /// <summary>The queue ARMPEGNotificationWorkerService consumes (AppConfig:QueueName).</summary>
         public const string NotifyQueueName = "axpeg_notification";
 
-        private readonly ArmQueueClient _queue;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IAppSettingsService _appSettings;
         private readonly IAxPegRepository _db;
-        private readonly PegMailQueue _mailer;
 
-        public PublishToRMQ(ArmQueueClient queue, IAppSettingsService appSettings, IAxPegRepository db, PegMailQueue mailer)
+        public PublishToRMQ(IHttpClientFactory httpClientFactory, IAppSettingsService appSettings, IAxPegRepository db)
         {
-            _queue = queue;
+            _httpClientFactory = httpClientFactory;
             _appSettings = appSettings;
             _db = db;
-            _mailer = mailer;
         }
 
         /// <summary>PublishMessage for a TAxPEGActions notification.</summary>
@@ -59,10 +59,12 @@ namespace AxPeg.Services.Peg.Actions
         public Task PushSaveDataAsync(PegContext context, string queueName, string apiPayload, string rmqApiUrl, string scriptsApiUrl) =>
             PushMessageToRMQAsync(rmqApiUrl, queueName, scriptsApiUrl, apiPayload, 0, "save data");
 
-        /// <summary>TXSMTP.SendMail, through the mail queue.</summary>
-        public Task<string> SendMailAsync(PegActionsContext context, XElement mail) => _mailer.SendAsync(context.AppName, mail);
-
-        public bool MailEnabled => _mailer.Enabled;
+        /// <summary>TXSMTP.SendMail: uXSMTP.pas is not available, so mail is still not sent.</summary>
+        public Task<string> SendMailAsync(PegActionsContext context, XElement mail)
+        {
+            Log.Warning("PEG mail notification not sent: uXSMTP.pas is not available to migrate.");
+            return Task.FromResult(string.Empty);
+        }
 
         private async Task PublishMessageAsync(string appName, string userName, string recordId, PegNotification n)
         {
@@ -114,7 +116,7 @@ namespace AxPeg.Services.Peg.Actions
         /// TaskNotification; an acted task uses the column of its action. '' when none is set or the
         /// lookup fails (logged, as in the Pascal), and then nothing is published.
         /// </summary>
-        public async Task<string> NotificationTemplateAsync(PegNotification n)
+        private async Task<string> NotificationTemplateAsync(PegNotification n)
         {
             string column = n.IsTaskNotification ? "TaskNotification" : n.ServiceName.ToLowerInvariant() switch
             {
@@ -141,7 +143,38 @@ namespace AxPeg.Services.Peg.Actions
         /// PushMessageToRMQ: ARMQueueData {queuename, queuedata = {url, method, payload}} posted to
         /// ARMPushToQueue, which answers 200 when the message is queued.
         /// </summary>
-        private Task PushMessageToRMQAsync(string rmqApiUrl, string queueName, string targetUrl, string payload, int delayMs, string taskName) =>
-            _queue.PushAsync(rmqApiUrl, queueName, new JsonObject { ["url"] = targetUrl, ["method"] = "POST", ["payload"] = payload }, delayMs, taskName);
+        private async Task PushMessageToRMQAsync(string rmqApiUrl, string queueName, string targetUrl, string payload, int delayMs, string taskName)
+        {
+            if (string.IsNullOrWhiteSpace(rmqApiUrl) || string.IsNullOrWhiteSpace(queueName))
+            {
+                Log.Warning("PushMessageToRMQ skipped for {TaskName}: AxRMQAPIURL or queue name is empty.", taskName);
+                return;
+            }
+
+            var queueData = new JsonObject { ["url"] = targetUrl, ["method"] = "POST", ["payload"] = payload };
+            var body = new JsonObject
+            {
+                ["queuename"] = queueName,
+                ["queuedata"] = queueData.ToJsonString(),
+                ["trace"] = false,
+                ["timespandelay"] = delayMs,
+            };
+
+            try
+            {
+                using HttpClient client = _httpClientFactory.CreateClient();
+                using var content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+                using HttpResponseMessage response = await client.PostAsync(rmqApiUrl, content);
+                string result = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                    Log.Debug("PushMessageToRMQ {Queue} for {TaskName}: {Result}", queueName, taskName, result);
+                else
+                    Log.Warning("PushMessageToRMQ {Queue} for {TaskName} failed: {Status} {Result}", queueName, taskName, (int)response.StatusCode, result);
+            }
+            catch (Exception e)
+            {
+                Log.Warning("PushMessageToRMQ {Queue} for {TaskName} failed: {Message}", queueName, taskName, e.Message);
+            }
+        }
     }
 }
