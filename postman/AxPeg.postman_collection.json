@@ -1922,7 +1922,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.variables.set('put_keyvalue', 'PM-' + Date.now());"
+                  "pm.environment.set('put_keyvalue', 'PM-' + Date.now());"
                 ]
               }
             },
@@ -1996,6 +1996,114 @@
           }
         },
         {
+          "name": "AxPut - edit while approval is pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('No new task', () => pm.expect(r.data[0].pegstatus, JSON.stringify(r)).to.eql('notapplicable'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "Edits the record created by the first request. The edit is saved and no task is added.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"reqno\",\n      \"KeyValue\": \"{{put_keyvalue}}\",\n      \"RecordId\": {{put_recordid}},\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axp_recid\": \"{{put_recordid}}\",\n            \"axrow_action\": \"edit\",\n            \"reqno\": \"{{put_keyvalue}}\",\n            \"remarks\": \"Edited while pending\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPut - two records in one request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('One process each', () => pm.expect(r.data.map(d => d.pegstatus), JSON.stringify(r)).to.eql(['started', 'started']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "Each record gets its own process and its own pegstatus.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"create\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"reqno\": \"{{put_keyvalue}}-A\",\n            \"remarks\": \"First of two\"\n          }\n        }\n      }\n    },\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"create\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"reqno\": \"{{put_keyvalue}}-B\",\n            \"remarks\": \"Second of two\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPut - validate only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Validated', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('Nothing saved or started', () => pm.expect(r.data, JSON.stringify(r)).to.eql(undefined));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "ValidateOnly: no record and no PEG process.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"ValidateOnly\": true,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"create\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"reqno\": \"{{put_keyvalue}}-V\",\n            \"remarks\": \"Must not be saved\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "AxPegInitiate - missing recordid",
           "event": [
             {
@@ -2057,6 +2165,47 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ARMSessionId\": \"\",\n  \"axpeginitiate\": {\n    \"transid\": \"{{put_transid}}\",\n    \"recordid\": \"{{put_recordid}}\",\n    \"action\": \"create\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. AxPut after a return (return the record first)",
+      "item": [
+        {
+          "name": "AxPut - edit after return (resumes PEG)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('PEG resumed', () => pm.expect(r.data[0].pegstatus, JSON.stringify(r)).to.eql('resumed'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "First return the record: sign in as the approver, set all the return_* variables to this record (return_transid pgnty, return_taskid, return_taskname, return_processname, return_keyfield reqno, return_keyvalue), run 'AxReturn - to initiator', then sign in as the initiator again and send this. A new approval task is created.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"reqno\",\n      \"KeyValue\": \"{{put_keyvalue}}\",\n      \"RecordId\": {{put_recordid}},\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axp_recid\": \"{{put_recordid}}\",\n            \"axrow_action\": \"edit\",\n            \"reqno\": \"{{put_keyvalue}}\",\n            \"remarks\": \"Corrected after return\"\n          }\n        }\n      }\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
