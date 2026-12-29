@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using AxPeg.Lib.Interfaces;
 using AxPeg.Repositories.Interfaces;
+using AxPeg.Services.Interfaces;
 using AxPeg.Services.Peg;
 using AxPeg.Services.Peg.Actions;
 using Serilog;
@@ -30,10 +31,11 @@ namespace AxPeg.Services.PegRest
         private readonly IStompPublisher _stomp;
         private readonly IPegFormRuntime _forms;
         private readonly IPegAmendRuntime _amend;
+        private readonly IAxPegEngine _peg;
 
         public AsbPegRestEngine(IAxPegRepository db, IAxRuntime runtime, AxPegActionsEngine actions,
             IAsbSession session, IRedisCacheService redis, IStompPublisher stomp,
-            IPegFormRuntime forms, IPegAmendRuntime amend)
+            IPegFormRuntime forms, IPegAmendRuntime amend, IAxPegEngine peg)
             : base(db, runtime)
         {
             _actions = actions;
@@ -42,6 +44,7 @@ namespace AxPeg.Services.PegRest
             _stomp = stomp;
             _forms = forms;
             _amend = amend;
+            _peg = peg;
         }
 
         // ---- Create ------------------------------------------------------------------

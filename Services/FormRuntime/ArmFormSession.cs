@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using AxParserApp;
 using AxPeg.Repositories.Interfaces;
+using AxPeg.Services.Interfaces;
 using AxPeg.Services.Peg;
 using AxPeg.Services.Peg.Actions;
 using AxPeg.Services.Storage;
@@ -27,7 +28,7 @@ namespace AxPeg.Services.FormRuntime
     /// FormDataStore → ARM on load, request → ARM on submit (where ARM validates each field and runs
     /// its expressions), and ARM → FormDataStore just before the save.
     /// </summary>
-    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget
+    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget, IPegStartSession
     {
         private readonly ArmStructDef _arm;
         private readonly AxParser _parser;
@@ -167,6 +168,26 @@ namespace AxPeg.Services.FormRuntime
                 Submitdata = data,
             });
             ThrowOnError(result, "LoadData");
+        }
+
+        /// <inheritdoc />
+        public PegContext? PegContext => _store.PegContext;
+
+        /// <inheritdoc />
+        public async Task<PegStartStatus> StartPegAsync(IAxPegEngine peg, string appName, double recordId, bool newRecord)
+        {
+            await LoadDataAsync(recordId);
+            if (_store.GetRecordId(1, 1) <= 0)
+            {
+                throw new InvalidOperationException($"Record {RecordIdText(recordId)} of form '{TransId}' was not found.");
+            }
+
+            // Assigned after the load: LoadTrans would otherwise work out the PEG read-only state.
+            _store.Settings.ConnectionName = appName;
+            _store.ObjectAsbDataObj = this;
+            _store.SDRegVarToParser = (name, type, value) => _parser.RegisterVar(name, type, value);
+            _store.AxPeg = peg;
+            return await _store.StartPegForSavedRecordAsync(newRecord);
         }
 
         /// <summary>

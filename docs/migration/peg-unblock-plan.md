@@ -12,7 +12,7 @@ All four Pascal modules are ported (see [pascal-to-dotnet-file-map.md](pascal-to
 | B4 | Form session (`TASBDataObj`, `TDbCall`) | Saving userdata in every action; SaveForm | ✅ Built on ARM `Validate` + ported `FormDataStore` (not run yet); CheckForAccess still needs `uASBDataObj.pas` | Done* |
 | B5 | Amendments (`uAxAmend`) | AcceptAmend, DiscardAmend, SaveAmend | ✅ Ported as `AxAmend` (not run yet) | Done* |
 | B6 | RabbitMQ (working) and mail (open) | Mail (actions still succeed without it) | `uPublishToRMQ.pas`, `uXSMTP.pas` | M |
-| B7 | PEG start on save | Starting a new process from AxPeg | A decision on who saves the form | Decision |
+| B7 | PEG start on save | Starting a new process from AxPeg | Manager's OK for the AxTstructData change | Built 2026-12-29 |
 | B8 | Parity environment | Proving any of it matches the legacy service | Legacy service URL, a non-production DB copy | Setup |
 
 ---
@@ -88,7 +88,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ## B5. Amendments (uAxAmend) — blocks amendment flows only
 
-**Today:** ported as `AxAmend` (`Services/Peg/AxAmend*.cs`) and registered for both `IPegAmendRuntime` and `IPegAmendmentStore`; the Pending stubs remain only for the tests. Open items are in conversion-matrix.md ("uAxAmend.pas - open items"): the host must supply gf.sessionid, and SaveAmend is reachable only once B7 assigns `FormDataStore.AxPeg`.
+**Today:** ported as `AxAmend` (`Services/Peg/AxAmend*.cs`) and registered for both `IPegAmendRuntime` and `IPegAmendmentStore`; the Pending stubs remain only for the tests. Open items are in conversion-matrix.md ("uAxAmend.pas - open items"): the host must supply gf.sessionid, and SaveAmend is still not reachable from a save (AxPut saves the edit itself).
 
 **Done when:** a form with amendment enabled can be amended, approved and discarded.
 
@@ -104,7 +104,14 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 
 ---
 
-## B7. PEG start on save — needs a decision
+## B7. PEG start on save — built 2026-12-29
+
+**Decided:** ARM AxPut saves the form and commits, then calls AxPeg `AxPegInitiate`, which loads the record and runs `CheckAxProcessDef`. It starts new records and resumes returned, recalled or withdrawn ones. If PEG fails, the record stays saved and AxPut answers `pegstatus: failed`.
+
+- **Intentional parity deviations:** PEG runs after the save, not in its transaction; and `isPegAttached` / amendment are read from the active process definitions, because the form's `peg` attribute is often false on forms that have a process (31 of 43 in devpgbase114).
+- **Not included:** blocking AxPut edits while a record is under approval, SaveAmend from AxPut, and the other save paths (`ARMCachedSaveWorkerService`).
+
+The options considered before the decision:
 
 **Today:** a process starts when a form is saved (`FormDataStore` save → `AxPegEngine` PegInit). AxPeg has no form-save endpoint, and the V2 engine is not hooked into the `FormDataStore` save path, so AxPeg can only act on tasks that the legacy Axpert save already created.
 
@@ -128,7 +135,7 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 ## Suggested order
 
 1. **B1** done with the ARM session check (ARMSessionId + bearer token); compare it with `ValidateSessionForMob` when `uASBCommonObj.pas` arrives.
-2. **B7** decision (Option A recommended to start).
+2. **B7** built (AxPut calls `AxPegInitiate`).
 3. **B2 → B3 → B4**: the form runtime. This is the main work and unblocks every action.
 4. **B5** amendments.
 5. **B6** notifications.

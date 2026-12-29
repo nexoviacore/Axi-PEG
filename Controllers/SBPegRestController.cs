@@ -115,6 +115,11 @@ namespace AxPeg.Controllers
         public Task<IActionResult> AxRecall([FromBody] AxRecallRequest request) =>
             Answer(request, "axrecall", request.AxRecall, "recalled", _rest.AxRecallAsync);
 
+        /// <summary>Starts PEG for a record another service saved (ARM's AxPut); not a TASBPegObj call.</summary>
+        [HttpPost("AxPegInitiate")]
+        public Task<IActionResult> AxPegInitiate([FromBody] AxPegInitiateRequest request) =>
+            Answer(request, "axpeginitiate", request.AxPegInitiate, null, _rest.AxPegInitiateAsync);
+
         /// <summary>Delphi's TJSONObject.ToString does not escape non-ASCII text or HTML characters.</summary>
         private static readonly JsonSerializerOptions LegacyJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

@@ -63,6 +63,21 @@ namespace AxPeg.Dtos.Request
         [JsonPropertyName("getmetadata")] public PegMetaDataFields? GetMetaData { get; set; }
     }
 
+    /// <summary>The fields of AxPegInitiate ({"axpeginitiate": {...}}): the record ARM's AxPut saved.</summary>
+    public sealed class PegInitiateFields
+    {
+        [JsonPropertyName("transid")] public string? TransId { get; set; }
+        [JsonPropertyName("recordid")] public string? RecordId { get; set; }
+
+        /// <summary>create or edit: what the save did.</summary>
+        [JsonPropertyName("action")] public string? Action { get; set; }
+    }
+
+    public sealed class AxPegInitiateRequest : PegArmRequest
+    {
+        [JsonPropertyName("axpeginitiate")] public PegInitiateFields? AxPegInitiate { get; set; }
+    }
+
     public sealed class AxApproveRequest : PegArmRequest
     {
         [JsonPropertyName("axapprove")] public PegActionFields? AxApprove { get; set; }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Xml.Linq;
+using AxPeg.Services.Interfaces;
 
 namespace AxPeg.Services.Peg.Actions
 {
@@ -76,6 +77,33 @@ namespace AxPeg.Services.Peg.Actions
         /// data gets bCallFromAcceptAmend and PEG initiation stays on; otherwise PEG is not initiated.
         /// </summary>
         Task<string> ValidateAndSaveInOwnTransactionAsync(bool callFromAcceptAmend, bool splitResult);
+    }
+
+    /// <summary>What starting PEG for a saved record did (AxPegInitiate's pegstatus).</summary>
+    public enum PegStartStatus
+    {
+        /// <summary>The form has no process, its conditions do not apply, or the edit does not resume one.</summary>
+        NotApplicable,
+        Started,
+        Resumed,
+        AlreadyStarted,
+
+        /// <summary>Axp_ProcessHold holds the process.</summary>
+        OnHold,
+    }
+
+    /// <summary>The form session of AxPegInitiate: starts PEG for a record another service saved.</summary>
+    public interface IPegStartSession
+    {
+        /// <summary>The engine state of the start: its queued notifications and swallowed error. Null when the engine did not run.</summary>
+        PegContext? PegContext { get; }
+
+        /// <summary>
+        /// Loads the saved record and runs CheckAxProcessDef on it as the end of StoreTrans would,
+        /// on the caller's transaction.
+        /// </summary>
+        /// <param name="newRecord">The save created the record; false for an edit.</param>
+        Task<PegStartStatus> StartPegAsync(IAxPegEngine peg, string appName, double recordId, bool newRecord);
     }
 
     public sealed class PendingPegFormRuntime : IPegFormRuntime

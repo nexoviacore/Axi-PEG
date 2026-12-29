@@ -10,7 +10,7 @@ All four Pascal modules are ported. AxPeg runs the PEG task actions end to end o
 
 | Item | Why it matters | Issue |
 | --- | --- | --- |
-| **Who saves forms and starts PEG processes (B7).** Option A: legacy Axpert keeps saving, AxPeg serves only task actions. Option B: AxPeg takes over the save. | AxPeg can only act on tasks the legacy save created. | #23 |
+| **AxTstructData change for PEG start on save (B7).** Built 2026-12-29: AxPut calls AxPeg `AxPegInitiate` after the save. | It changes ARM code, so it needs the manager's OK. | #23 |
 | **Forward on V2 processes.** `GetNextTaskForAxForward` reads only V1 `AxProcessDef`, so forward on a V2 level (`approve_forwardto`) always fails "no task to forward to". | Forward is unusable on V2 processes. Needs business-owner input. | #8 |
 | **Repeat actions on a finished task.** Neither Pascal nor AxPeg blocks a second approve on an already approved task (creates duplicate next tasks, reopens the process). | Data integrity for direct API callers. | #7 |
 | **Returnable / return-to-prior-index flags.** AxPeg accepts a return from a level marked `returnable = F`; only the Axpert UI hides the button. | Confirm the legacy service behaves the same before calling it parity. | #8 |
@@ -33,8 +33,9 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 | Template mail (uXSMTP) | Not sent by AxPeg (decided 2026-12-29): `ARMPEGNotificationWorkerService` passes the notification to Axpert's scripts service, which mails the template. Still to check: that this mail arrives (it was refused once, SendAsDenied) | #22, #13 |
 | Port `CheckForAccess` | Form access is unchecked | #18 |
 | Verify form runtime value formats and save-result JSON | Built on ARM, not compared | #19 |
-| Assign `FormDataStore.AxPeg` in the form runtime (PEG start on save, SaveAmend) | Depends on the B7 decision | #20 |
-| Wire the PEG V2 engine into the save path | Ported, not wired | #6 |
+| PEG start on save (`AxPegInitiate`, called by AxPut) | Done 2026-12-29, tested live on `pgnty` | #20, #6 |
+| SaveAmend from a save (edit held as an amendment) | Not wired: AxPut saves the edit directly | #20 |
+| Block AxPut edits while a record is under approval | Not started | #20 |
 | Session check: licence check, password/seed logins, legacy error text | Rebuilt on Redis; parity deviations recorded | #16 |
 | Legacy `ASBPegRest.dll/datasnap/rest/TASBPeg` route alias for ARM | Not started | #25 |
 | Move CanInitiate / IsV2Process into `AxPegEngine`, remove `AxPegService` | Done 2026-12-15 | #26 |

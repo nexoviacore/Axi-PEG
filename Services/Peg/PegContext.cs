@@ -112,6 +112,16 @@ namespace AxPeg.Services.Peg
         /// <summary>PublishMsgObjList: queued RabbitMQ publish requests.</summary>
         public List<PegNotification> PendingNotifications { get; } = new();
 
+        /// <summary>
+        /// The first error the engine logged and swallowed, as the Pascal did, while starting a
+        /// process. A host that owns the transaction reads it and rolls back instead of committing
+        /// a half-started process.
+        /// </summary>
+        public Exception? StartError { get; private set; }
+
+        /// <summary>Keeps the first swallowed error (see <see cref="StartError"/>).</summary>
+        public void NoteStartError(Exception error) => StartError ??= error;
+
         /// <summary>IsPegEdit: the form allows editing while PEG is active (host input).</summary>
         public bool IsPegEdit { get; set; }
 

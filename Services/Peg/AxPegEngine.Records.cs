@@ -398,6 +398,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Debug(ex, "AddRecToAxActiveTasks/Error");
+                ctx.NoteStartError(ex);
                 return string.Empty;
             }
             finally
@@ -614,6 +615,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Error(ex, "\\uAxPEG\\AddRecToAxProcess");
+                ctx.NoteStartError(ex);
             }
         }
 

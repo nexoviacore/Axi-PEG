@@ -145,6 +145,78 @@ namespace AxPeg.Services.Storage
             await AxPeg!.CheckAxProcessDefAsync(_pegContext!);
         }
 
+        /// <summary>
+        /// The PEG steps of StoreTrans for a record that is already saved and loaded here (AxPut
+        /// saved it): the same rules decide whether the process may start, then CheckAxProcessDef
+        /// runs. Unlike the Pascal, a record that already has a process is not started again: the
+        /// engine looks for open tasks only and the make task closes at once, so a repeated call
+        /// would add the process a second time.
+        /// </summary>
+        public async Task<PegStartStatus> StartPegForSavedRecordAsync(bool newRecord)
+        {
+            await ReadPegFlagsAsync();
+            if (!StructDef.IsPegAttached)
+            {
+                return PegStartStatus.NotApplicable;
+            }
+
+            // An edit of a form with amendments is SaveAmend's, which this start does not do.
+            if (!newRecord && StructDef.IsAmendmentEnabled)
+            {
+                return PegStartStatus.NotApplicable;
+            }
+
+            bool resumes = !newRecord && await HasPegActiveTasksAsync();
+            bool mayStart = newRecord || resumes;
+            DoNotInitPeg = !mayStart;
+            _callFromStoreTrans = true;
+            DoNotInitPeg = IsProcessOnHold();
+            _callFromStoreTrans = false;
+            if (DoNotInitPeg)
+            {
+                return mayStart ? PegStartStatus.OnHold : PegStartStatus.NotApplicable;
+            }
+
+            if (!resumes && await PegTaskCountAsync() > 0)
+            {
+                return PegStartStatus.AlreadyStarted;
+            }
+
+            await CheckAxProcessDefAsync();
+            if (!PegAssigned)
+            {
+                // InitPEG only logs its errors.
+                throw new InvalidOperationException("The PEG engine could not be initialised for the saved record.");
+            }
+
+            if (resumes)
+            {
+                return PegStartStatus.Resumed;
+            }
+
+            return await PegTaskCountAsync() > 0 ? PegStartStatus.Started : PegStartStatus.NotApplicable;
+        }
+
+        /// <summary>
+        /// isPegAttached and IsAmendmentEnabled from the active process definitions. The peg and
+        /// amendment attributes of the form definition are not kept in step with them: forms with a
+        /// working process often still say peg="false".
+        /// </summary>
+        private async Task ReadPegFlagsAsync()
+        {
+            string active = $"lower(p.transid) = {Q(TransType.ToLowerInvariant())} and lower(p.active) = 't'";
+            StructDef.IsPegAttached = await _db.GetDataRowCountAsync("axprocessdefv2 p", "*",
+                active + " and lower(p.tasktype) = 'make'", string.Empty) > 0;
+            StructDef.IsAmendmentEnabled = await _db.GetDataRowCountAsync(
+                "axprocessdefv2 p join axpdef_peg_processmaster m on m.caption = p.processname", "*",
+                active + " and lower(m.amendment) = 't'", string.Empty) > 0;
+        }
+
+        /// <summary>The PEG tasks written for the saved record (the make task carries its record id).</summary>
+        private Task<int> PegTaskCountAsync() =>
+            _db.GetDataRowCountAsync("AxActiveTasks", "*",
+                $"lower(transid) = {Q(TransType.ToLowerInvariant())} and recordid = {FloatToStr(LastSavedRecordId)}", string.Empty);
+
         /// <summary>IsPegTaskInitiated: the loaded transaction has a PEG task, so it is read-only (false while on hold).</summary>
         public async Task<bool> IsPegTaskInitiatedAsync()
         {

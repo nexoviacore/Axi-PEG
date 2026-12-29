@@ -22,6 +22,7 @@ Base URL: `http://localhost:5012/api/v1`
 | 12 | POST `/SBPegRest/AxRecall` | `axrecall` | `pthy` | [5.12](#512-axrecall) |
 | 13 | POST `/SBPegRest/AxForward` | `axforward` | `pthy` | [5.13](#513-axforward) |
 | 14 | GET `/GetTrace/{fileName}` | none | any | [5.14](#514-gettrace) |
+| 15 | POST `/SBPegRest/AxPegInitiate` | `axpeginitiate` | `pgnty` | [5.15](#515-axpeginitiate-and-axput) |
 
 ## 2. Setup (once)
 
@@ -350,6 +351,28 @@ Sign in as the **initiator** (`salmansheriff001`), using the id of a task that i
 2. Open the `trace` link from the response in a browser. No token is needed.
 
 **Expect:** a page with the request and its SQL. A file name that does not exist answers HTTP 400.
+
+### 5.15 AxPegInitiate (and AxPut)
+
+Starts the PEG process of a saved record. AxPut (`AxTstructData`) calls it after the save when `AxPeg:BaseUrl` is set in its `appsettings.json`, for example `http://localhost:5012`. Blank means off.
+
+```json
+{
+  "ARMSessionId": "<ARMSessionId>",
+  "axpeginitiate": { "transid": "pgnty", "recordid": "<record id>", "action": "create" }
+}
+```
+
+| `pegstatus` | Meaning |
+|---|---|
+| `started` | New record: the Make task is done and the next task is open |
+| `resumed` | Edit of a returned, recalled or withdrawn record: a new task is open |
+| `alreadystarted` | The record already has tasks; nothing was added |
+| `notapplicable` | No active process on the form, or an edit that does not restart it |
+| `onhold` | The form's `Axp_ProcessHold` is set |
+| `failed` | Nothing was started; the reason is in the message |
+
+**Test through AxPut:** run Postman folder **5. PEG start on save (AxPut)**. Each record in the AxPut answer has `pegstatus` and `pegmessage`. If AxPeg is stopped, the record is still saved and `pegstatus` is `failed`; then call `AxPegInitiate` with `create` for that record.
 
 ## 6. Amendments
 

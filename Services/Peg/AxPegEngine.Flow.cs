@@ -95,6 +95,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Error(ex, "\\uAxPEG\\CheckAxProcessDef");
+                ctx.NoteStartError(ex);
             }
         }
 
@@ -127,6 +128,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Error(ex, "\\uAxPEG\\CheckAxProcessDef_PEGV2");
+                ctx.NoteStartError(ex);
             }
         }
 
@@ -158,6 +160,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Error(ex, "\\uAxPEG\\GetAxProcessDef");
+                ctx.NoteStartError(ex);
                 return null;
             }
         }
@@ -382,6 +385,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Debug(ex, "Error in EVALProcessSet");
+                ctx.NoteStartError(ex);
             }
         }
 
@@ -435,6 +439,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Debug(ex, "CanInitiatePEG/ Error");
+                ctx.NoteStartError(ex);
                 return true;
             }
         }

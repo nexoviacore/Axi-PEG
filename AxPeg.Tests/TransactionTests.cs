@@ -200,7 +200,7 @@ namespace AxPeg.Tests
             var amend = new PendingPegAmendRuntime();
             var actions = new AxPegActionsEngine(_db.Object, runtime.Object, forms.Object, messaging.Object, amend);
             _engine = new AsbPegRestEngine(_db.Object, runtime.Object, actions, login.Object,
-                null!, null!, forms.Object, amend);
+                null!, null!, forms.Object, amend, Mock.Of<AxPeg.Services.Interfaces.IAxPegEngine>());
         }
 
         private static DataTable Respond(string sql)

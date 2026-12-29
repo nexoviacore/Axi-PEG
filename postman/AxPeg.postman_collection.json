@@ -193,7 +193,7 @@
               }
             ],
             "url": "{{armApiUrl}}/api/v1/SaveData",
-            "description": "ARM_APIs SaveData forwards to the legacy ASBTStructRest savedata, which runs PEG after the save (creates axactivetasks / axactivetaskstatus). ARM AxPut does not run PEG.",
+            "description": "ARM_APIs SaveData forwards to the legacy ASBTStructRest savedata, which runs PEG after the save (creates axactivetasks / axactivetaskstatus). ARM AxPut starts PEG through AxPegInitiate (folder 5).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"TransId\": \"{{transid}}\",\n  \"RecordId\": \"0\",\n  \"Trace\": true,\n  \"RecData\": [\n    {\n      \"axp_recid1\": [\n        {\n          \"rowno\": \"001\",\n          \"text\": \"0\",\n          \"columns\": {\n            \"{{keyfield}}\": \"{{savedata_keyvalue}}\"\n          }\n        }\n      ]\n    }\n  ]\n}"
@@ -1907,6 +1907,162 @@
               ]
             },
             "description": "ServiceResponse wrapper route (AxPegService). Needs a dev database."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. PEG start on save (AxPut)",
+      "item": [
+        {
+          "name": "AxPut - create (starts PEG)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('put_keyvalue', 'PM-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('PEG started', () => pm.expect(r.data[0].pegstatus, JSON.stringify(r)).to.eql('started'));",
+                  "pm.environment.set('put_recordid', String(r.data[0].recordid));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "ARM AxTstructData AxPut on the Notify Test form. It needs AxPeg:BaseUrl in AxTstructData's appsettings.json. After the commit AxPut calls AxPegInitiate and answers its outcome in pegstatus and pegmessage.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"create\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"reqno\": \"{{put_keyvalue}}\",\n            \"remarks\": \"AxPut from Postman\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPegInitiate - same record again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test('Not started twice', () => pm.expect(b.pegstatus, JSON.stringify(b)).to.eql('alreadystarted'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/SBPegRest/AxPegInitiate",
+            "description": "Starts (action create) or resumes (action edit) the PEG process of a saved record. pegstatus: started, resumed, alreadystarted, notapplicable, onhold or failed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axpeginitiate\": {\n    \"transid\": \"{{put_transid}}\",\n    \"recordid\": \"{{put_recordid}}\",\n    \"action\": \"create\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPegInitiate - missing recordid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test('Refused', () => pm.expect(b.status).to.eql('failed'));",
+                  "pm.test('Names the field', () => pm.expect(b.msg).to.include('RecordId'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/SBPegRest/AxPegInitiate",
+            "description": "Validation: no database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axpeginitiate\": {\n    \"transid\": \"{{put_transid}}\",\n    \"recordid\": \"\",\n    \"action\": \"create\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPegInitiate - missing ARMSessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/SBPegRest/AxPegInitiate",
+            "description": "Session check as AxPut.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"\",\n  \"axpeginitiate\": {\n    \"transid\": \"{{put_transid}}\",\n    \"recordid\": \"{{put_recordid}}\",\n    \"action\": \"create\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
