@@ -30,7 +30,7 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 | Work | Status | Issue |
 | --- | --- | --- |
 | Port uPublishToRMQ (compare `axpeg_notification` payload with legacy) | Done 2026-12-25 from the legacy logs; new-task notification reached the Axpert bell. `PostNotify*` templates (approve, reject, return) not tested live | #22, #13 |
-| Port uXSMTP (mail) | Mail only logs and returns '' | #22, #13 |
+| Template mail (uXSMTP) | Not sent by AxPeg (decided 2026-12-29): `ARMPEGNotificationWorkerService` passes the notification to Axpert's scripts service, which mails the template. Still to check: that this mail arrives (it was refused once, SendAsDenied) | #22, #13 |
 | Port `CheckForAccess` | Form access is unchecked | #18 |
 | Verify form runtime value formats and save-result JSON | Built on ARM, not compared | #19 |
 | Assign `FormDataStore.AxPeg` in the form runtime (PEG start on save, SaveAmend) | Depends on the B7 decision | #20 |

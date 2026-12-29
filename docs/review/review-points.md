@@ -22,4 +22,27 @@ Pending:
 8. Code Refactoring (Dead Code Cleanup)
 
 
+axpeg_notification
+{
+  "scriptsapi": {
+    "axpapp": "devpgbase114",
+    "username": "salmansheriff9944",
+    "apiname": "PEG Notification",
+    "scriptname": "axpeg_notification",
+    "stype": "tstructs",
+    "sname": "pgnty",
+    "recordid": "1152770000000",
+    "trace": "True",
+    "notifytemplate": "NotifyTestApproved",
+    "taskid": "1152770000002",
+    "processname": "Notify Test PEG",
+    "taskname": "Approve - Notify Test",
+    "keyfield": "reqno",
+    "keyvalue": "22202",
+    "istasknotification": "false"
+  },
+  "varlist": { "row": {} }
+}
+
+
 

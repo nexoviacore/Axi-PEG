@@ -17,7 +17,7 @@ As of 2026-12-15. "Live" means run end to end against devpgbase114 (Axpert web f
 | Form runtime (TStructDef, TEval, TDbCall, TASBDataObj) | `Services/FormRuntime/` on ARM AxStructDef / AxParser / AxValidate + `FormDataStore` | Built on ARM, not the Pascal; `CheckForAccess` unchecked (#18); value formats and save JSON unverified (#19) | Live inside action runs. Tickets #17-19 |
 | Amendments (`uAxAmend.pas`) | `AxAmend` (SaveAmend, AcceptAmend, DiscardAmend) | Ported, not run; SaveAmend needs B7 | None yet. Tickets #11, #21 |
 | RabbitMQ (`uPublishToRMQ.pas`) | `PublishToRMQ` via ARM ARMPushToQueue | Ported from the legacy logs and DLL text (unit missing) | `scriptsapi` payload matches legacy logs; new-task notification reached the Axpert bell on 2026-12-25. Approve, reject and return templates (`PostNotify*`) not tested live. Tickets #13, #22 |
-| Mail (`uXSMTP.pas`) | none | Not ported (unit missing): mail only logs and returns '' | None. Tickets #13, #22 |
+| Mail (`uXSMTP.pas`) | none | Not sent by AxPeg (decided 2026-12-29): `ARMPEGNotificationWorkerService` passes the notification to Axpert's scripts service, which mails the template. `SendMailAsync` only logs and returns '' | None. Tickets #13, #22 |
 | Legacy route `ASBPegRest.dll/datasnap/rest/TASBPeg` | none | Not started | Ticket #25 |
 
 The complete method-level inventory will be expanded from the canonical Pascal modules as each migration slice is characterized. `uAxPEGActions 1.pas` remains the canonical action-module source until the UTF-8 duplicate is confirmed equivalent.
