@@ -11,11 +11,12 @@ using Xunit;
 
 namespace AxPeg.Tests
 {
-    /// <summary>The AxMessageHub client: request shape, the temporary Redis key and failure handling.</summary>
-    public class AxMessageHubMailerTests
+    /// <summary>The mail queue: the message OTPService reads, the SMTP settings in Redis and failure handling.</summary>
+    public class PegMailQueueTests
     {
         private const string Password = "dummy-smtp-password";
-        private const string Url = "http://hub.example.com/api/Messaging/email";
+        private const string Url = "http://arm.example.com/api/v1/ARMPushToQueue";
+        private const string Queue = "axpeg_email";
 
         private sealed class FakeHandler : HttpMessageHandler
         {
@@ -40,7 +41,7 @@ namespace AxPeg.Tests
         private string _value = string.Empty;
         private int? _expiry;
 
-        public AxMessageHubMailerTests()
+        public PegMailQueueTests()
         {
             _settings.Setup(s => s.GetEmailSettings("app"))
                 .Returns(new EmailSettings { Host = "smtp.example.com", Port = 587, User = "test@example.com", Pwd = Password });
@@ -53,22 +54,17 @@ namespace AxPeg.Tests
                     _log.Add("set");
                 })
                 .ReturnsAsync(true);
-            _redis.Setup(r => r.KeyDeleteAsync("app", It.IsAny<string>()))
-                .Callback((string _, string key) => _log.Add(key == _key ? "delete" : "delete other"))
-                .ReturnsAsync(true);
+            _settings.Setup(s => s.GetInternalResources("app")).Returns(new InternalResources { AxRMQAPIURL = Url });
             _handler.OnSend = () => _log.Add("post");
         }
 
-        private AxMessageHubMailer Mailer(string url = Url, string timeout = "30")
+        private PegMailQueue Mailer(string queue = Queue)
         {
             var factory = new Mock<IHttpClientFactory>();
             factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(_handler, disposeHandler: false));
-            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [AxMessageHubMailer.UrlSetting] = url,
-                [AxMessageHubMailer.TimeoutSetting] = timeout,
-            }).Build();
-            return new AxMessageHubMailer(factory.Object, _settings.Object, _redis.Object, configuration);
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { [PegMailQueue.QueueSetting] = queue }).Build();
+            return new PegMailQueue(new ArmQueueClient(factory.Object), _settings.Object, _redis.Object, configuration);
         }
 
         private static XElement Mail(string to = "a@example.com", string cc = "", string bcc = "", string subject = "Hello",
@@ -76,30 +72,30 @@ namespace AxPeg.Tests
             new("root", new XElement("mailto", to), new XElement("cc", cc), new XElement("bcc", bcc),
                 new XElement("subject", subject), new XElement("body", body), new XElement("attach", attach));
 
-        private JsonNode Post(int index) => JsonNode.Parse(_handler.Bodies[index])!;
+        /// <summary>The message inside queuedata, a string as ARM and OTPService expect.</summary>
+        private JsonNode Message(int index) => JsonNode.Parse(JsonNode.Parse(_handler.Bodies[index])!["queuedata"]!.GetValue<string>())!;
 
-        private string[] To(int index) => Post(index)["to"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray();
+        private string[] To(int index) => Message(index)["email"]!["to"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray();
 
         [Fact]
-        public async Task Payload_HasTheShapeTheHubExpects()
+        public async Task Message_HasTheShapeOtpServiceReads()
         {
-            Assert.Equal("Success", await Mailer().SendAsync("app", Mail(attach: "f__x.pdf")));
+            Assert.Equal("Success", await Mailer().SendAsync("app", Mail(body: "<p>Say \"hi\"</p>", attach: "f__x.pdf")));
 
-            JsonNode post = Post(0);
-            Assert.Equal(new[] { "to", "subject", "body", "mailconfigsource", "redis" }, post.AsObject().Select(p => p.Key));
+            Assert.Equal(Queue, JsonNode.Parse(_handler.Bodies[0])!["queuename"]!.GetValue<string>());
+            JsonNode message = Message(0);
+            Assert.Equal(new[] { "email", "redis" }, message.AsObject().Select(p => p.Key));
             Assert.Equal(new[] { "a@example.com" }, To(0));
-            Assert.Equal("Hello", post["subject"]!.GetValue<string>());
-            Assert.Equal("Body", Assert.Single(post["body"]!.AsArray())!.GetValue<string>());
-            Assert.Equal("Redis", post["mailconfigsource"]!.GetValue<string>());
-            Assert.Equal("redis.example.com", post["redis"]!["redisserver"]!.GetValue<string>());
-            Assert.Equal("6379", post["redis"]!["redisport"]!.GetValue<string>());
-            Assert.Equal("r", post["redis"]!["redispwd"]!.GetValue<string>());
-            Assert.Equal(_key, post["redis"]!["emailconfigkey"]!.GetValue<string>());
-            Assert.StartsWith("ARM-app-AxPegMail-", _key);
+            Assert.Equal("Hello", message["email"]!["subject"]!.GetValue<string>());
+            Assert.Equal("<p>Say \"hi\"</p>", Assert.Single(message["email"]!["body"]!.AsArray())!.GetValue<string>());
+            Assert.Equal("redis.example.com", message["redis"]!["redisserver"]!.GetValue<string>());
+            Assert.Equal("6379", message["redis"]!["redisport"]!.GetValue<string>());
+            Assert.Equal("r", message["redis"]!["redispwd"]!.GetValue<string>());
+            Assert.Equal(_key, message["redis"]!["emailconfigkey"]!.GetValue<string>());
         }
 
         [Fact]
-        public async Task SmtpSettings_GoToRedisOnly_WithAnExpiry_AndAreDeleted()
+        public async Task SmtpSettings_GoToRedisOnly_AndStayForTheConsumer()
         {
             await Mailer().SendAsync("app", Mail());
 
@@ -109,8 +105,10 @@ namespace AxPeg.Tests
             Assert.Equal("test@example.com", config["user"]!.GetValue<string>());
             Assert.Equal(Password, config["pwd"]!.GetValue<string>());
             Assert.DoesNotContain(Password, _handler.Bodies[0]);
-            Assert.Equal(60, _expiry);
-            Assert.Equal(new[] { "set", "post", "delete" }, _log);
+            Assert.Equal("ARM-app-AxPegMail", _key);
+            Assert.Equal(7 * 24 * 60 * 60, _expiry);
+            Assert.Equal(new[] { "set", "post" }, _log);
+            _redis.Verify(r => r.KeyDeleteAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         [Fact]
@@ -133,8 +131,7 @@ namespace AxPeg.Tests
             Assert.Equal(new[] { "y@example.com" }, To(2));
             Assert.DoesNotContain("x@example.com", _handler.Bodies[0]);
             Assert.DoesNotContain("y@example.com", _handler.Bodies[0]);
-            Assert.Equal(120, _expiry); // outlives all three posts
-            Assert.Equal(new[] { "set", "post", "post", "post", "delete" }, _log);
+            Assert.Equal(new[] { "set", "post", "post", "post" }, _log);
         }
 
         [Fact]
@@ -153,13 +150,14 @@ namespace AxPeg.Tests
         }
 
         [Theory]
-        [InlineData("", "Hello")]
-        [InlineData("not-an-address", "Hello")]
-        [InlineData("a@example.com", "")]
-        [InlineData("a@example.com", "   ")]
-        public async Task WithoutRecipientOrSubject_NothingIsSent(string to, string subject)
+        [InlineData("", "Hello", "Body")]
+        [InlineData("not-an-address", "Hello", "Body")]
+        [InlineData("a@example.com", "", "Body")]
+        [InlineData("a@example.com", "   ", "Body")]
+        [InlineData("a@example.com", "Hello", " ")]
+        public async Task WithoutRecipientSubjectOrBody_NothingIsSent(string to, string subject, string body)
         {
-            Assert.Equal(string.Empty, await Mailer().SendAsync("app", Mail(to: to, subject: subject)));
+            Assert.Equal(string.Empty, await Mailer().SendAsync("app", Mail(to: to, subject: subject, body: body)));
             Assert.Empty(_log);
         }
 
@@ -175,9 +173,9 @@ namespace AxPeg.Tests
         [Theory]
         [InlineData("")]
         [InlineData("   ")]
-        public async Task EmptyUrl_IsOff(string url)
+        public async Task EmptyQueueName_IsOff(string queue)
         {
-            AxMessageHubMailer mailer = Mailer(url);
+            PegMailQueue mailer = Mailer(queue);
 
             Assert.False(mailer.Enabled);
             Assert.Equal(string.Empty, await mailer.SendAsync("app", Mail()));
@@ -204,28 +202,25 @@ namespace AxPeg.Tests
         }
 
         [Theory]
-        [InlineData("400")]
-        [InlineData("refused")]
-        [InlineData("timeout")]
-        public async Task HubFailure_ReturnsEmptyAndDeletesTheKey(string failure)
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task QueueFailure_ReturnsEmpty(bool unreachable)
         {
-            _handler.Respond = async token =>
-            {
-                if (failure == "refused")
-                {
-                    throw new HttpRequestException("connection refused");
-                }
+            _handler.Respond = _ => unreachable
+                ? throw new HttpRequestException("connection refused")
+                : Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("QUEUEDATAINSERTIONFAILED") });
 
-                if (failure == "timeout")
-                {
-                    await Task.Delay(Timeout.Infinite, token);
-                }
+            Assert.Equal(string.Empty, await Mailer().SendAsync("app", Mail()));
+            Assert.Equal(new[] { "set", "post" }, _log);
+        }
 
-                return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("{\"result\":\"Fail\"}") };
-            };
+        [Fact]
+        public async Task MissingQueueApiUrl_ReturnsEmpty()
+        {
+            _settings.Setup(s => s.GetInternalResources("app")).Returns((InternalResources?)null);
 
-            Assert.Equal(string.Empty, await Mailer(timeout: "1").SendAsync("app", Mail()));
-            Assert.Equal(new[] { "set", "post", "delete" }, _log);
+            Assert.Equal(string.Empty, await Mailer().SendAsync("app", Mail()));
+            Assert.Empty(_handler.Bodies);
         }
 
         [Fact]
@@ -235,15 +230,7 @@ namespace AxPeg.Tests
             _handler.Respond = _ => Task.FromResult(new HttpResponseMessage(++calls == 1 ? HttpStatusCode.BadRequest : HttpStatusCode.OK));
 
             Assert.Equal(string.Empty, await Mailer().SendAsync("app", Mail(bcc: "x@example.com")));
-            Assert.Equal(new[] { "set", "post", "post", "delete" }, _log);
-        }
-
-        [Fact]
-        public async Task FailedKeyDelete_DoesNotChangeTheResult()
-        {
-            _redis.Setup(r => r.KeyDeleteAsync("app", It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("redis down"));
-
-            Assert.Equal("Success", await Mailer().SendAsync("app", Mail()));
+            Assert.Equal(new[] { "set", "post", "post" }, _log);
         }
     }
 }

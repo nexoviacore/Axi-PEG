@@ -143,11 +143,12 @@ Depends on M11 (B7).
 - [x] Compare `axpeg_notification` payload with a legacy message — #22, #13 (2026-12-25: `scriptsapi` payload from the legacy logs)
 - [x] Run `ARMPEGNotificationWorkerService` and confirm `scriptsapi` delivery + Axpert bell (2026-12-25, new-task notification; needs the application variable `AxSignalRapiURL`)
 - [ ] Test the `PostNotify`, `PostNotify_reject` and `PostNotify_return` templates live
-- [x] **Mail:** `PublishToRMQ.SendMailAsync` sends through AxMessageHub instead of uXSMTP (`AxMessageHub:EmailUrl`; SMTP from the app's `EmailSettings`)
+- [x] **Mail:** `PublishToRMQ.SendMailAsync` queues the mail for OTPService, which sends it through AxMessageHub instead of uXSMTP (`AxPegMail:QueueName`; SMTP from the app's `EmailSettings`)
   - [ ] Attachments, and cc/bcc fields (AxMessageHub has neither: cc goes in To, bcc as separate mails). HTML body works
   - [x] Catch send errors (logged; the action still succeeds)
   - [x] One configured sender for all mail (`EmailPassword` is not used)
   - [x] Real mail from an action (2026-12-26: AxApprove on NT-RCL-1, accepted by the mail server)
+  - [ ] Real mail through the queue (`axpeg_email`)
   - [ ] Stop Axpert's scripts service from also mailing the same template, or recipients may get two mails
 - [ ] Confirm against `uXSMTP.pas` behaviour once the unit is supplied
 

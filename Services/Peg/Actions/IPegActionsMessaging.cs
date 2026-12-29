@@ -6,7 +6,7 @@ namespace AxPeg.Services.Peg.Actions
 {
     /// <summary>
     /// The delivery side of TAxPEGActions notifications: TPublishToRMQ.PublishMessage
-    /// (uPublishToRMQ.pas) and TXSMTP.SendMail (uXSMTP.pas, replaced by AxMessageHub).
+    /// (uPublishToRMQ.pas) and TXSMTP.SendMail (uXSMTP.pas, replaced by a queue to AxMessageHub).
     /// Neither unit was part of the provided legacy sources. No outbox and no retries (ADR 0011).
     /// </summary>
     public interface IPegActionsMessaging
@@ -15,8 +15,8 @@ namespace AxPeg.Services.Peg.Actions
         Task PublishMessageAsync(PegActionsContext context, PegNotification notification);
 
         /// <summary>
-        /// TXSMTP.SendMail(mail) through AxMessageHub. Returns 'Success', or '' when the mail was
-        /// not sent (logged, not raised).
+        /// TXSMTP.SendMail(mail) through the mail queue. Returns 'Success' when queued, or '' when it
+        /// was not (logged, not raised).
         /// </summary>
         Task<string> SendMailAsync(PegActionsContext context, XElement mail);
 

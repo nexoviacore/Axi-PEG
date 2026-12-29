@@ -284,21 +284,22 @@ namespace AxPeg.Tests
     {
         private readonly Mock<IAxPegRepository> _db = new();
 
-        private PublishToRMQ Create(string url)
+        private PublishToRMQ Create(string queue)
         {
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                [AxMessageHubMailer.UrlSetting] = url,
+                [PegMailQueue.QueueSetting] = queue,
             }).Build();
-            var mailer = new AxMessageHubMailer(Mock.Of<IHttpClientFactory>(), Mock.Of<IAppSettingsService>(),
+            var client = new ArmQueueClient(Mock.Of<IHttpClientFactory>());
+            var mailer = new PegMailQueue(client, Mock.Of<IAppSettingsService>(),
                 Mock.Of<IRedisCacheService>(), configuration);
-            return new PublishToRMQ(Mock.Of<IHttpClientFactory>(), Mock.Of<IAppSettingsService>(), _db.Object, mailer);
+            return new PublishToRMQ(client, Mock.Of<IAppSettingsService>(), _db.Object, mailer);
         }
 
         [Theory]
         [InlineData("", false)]
-        [InlineData("http://hub.example.com/email", true)]
-        public void MailEnabled_FollowsTheUrlSetting(string url, bool expected) => Assert.Equal(expected, Create(url).MailEnabled);
+        [InlineData("axpeg_email", true)]
+        public void MailEnabled_FollowsTheQueueSetting(string queue, bool expected) => Assert.Equal(expected, Create(queue).MailEnabled);
 
         [Theory]
         [InlineData(true, "AxReject", "TaskNotification")]
