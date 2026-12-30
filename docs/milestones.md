@@ -132,7 +132,7 @@ Depends on M11 (B7).
 - [ ] Assign `FormDataStore.AxPeg` in the form runtime (PEG start on save) — #20
 - [ ] Wire PEG V2 engine into save — #6
 - [ ] SaveAmend reachable from a form save
-- [ ] Wire `FetchAmendForLoadData` / `IsPegTaskInitiated` on record load
+- [x] Wire `FetchAmendForLoadData` / `IsPegTaskInitiated` on record load (2026-12-30: `AxPegLoadStatus`, used by AxGet)
 - [ ] Port `CheckForAccess` (needs `uASBDataObj.pas`) — #18
 - [ ] Verify form runtime value formats and save-result JSON — #19
 

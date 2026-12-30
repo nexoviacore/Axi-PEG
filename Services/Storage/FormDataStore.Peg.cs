@@ -212,6 +212,17 @@ namespace AxPeg.Services.Storage
                 active + " and lower(m.amendment) = 't'", string.Empty) > 0;
         }
 
+        /// <summary>The PEG part of the end of LoadTrans, with the flags from the active processes. Raises errors the engine only logged.</summary>
+        public async Task LoadPegStatusAsync()
+        {
+            await ReadPegFlagsAsync();
+            await AfterLoadAsync();
+            if (_pegContext?.StartError != null)
+            {
+                throw new InvalidOperationException("The approval status could not be read: " + _pegContext.StartError.Message, _pegContext.StartError);
+            }
+        }
+
         /// <summary>The PEG tasks written for the saved record (the make task carries its record id).</summary>
         private Task<int> PegTaskCountAsync() =>
             _db.GetDataRowCountAsync("AxActiveTasks", "*",

@@ -2340,6 +2340,123 @@
           }
         }
       ]
+    },
+    {
+      "name": "8. Approval status in AxGet",
+      "item": [
+        {
+          "name": "AxGet - approval form (axpeg)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = pm.response.json(); if (typeof body === 'string') body = JSON.parse(body);",
+                  "const r = body.result || {};",
+                  "pm.test('record is returned', () => pm.expect(r.data, JSON.stringify(body).slice(0, 300)).to.be.an('object'));",
+                  "pm.test('no pegmessage', () => pm.expect(r.pegmessage).to.be.undefined);",
+                  "pm.test('axpeg has the LoadData keys', () => pm.expect(r.axpeg[0]).to.include.all.keys('readonlytrans', 'status', 'enableactions', 'data', 'withdraw', 'confirmmsg', 'displaymsg', 'comments', 'recall', 'finalapproval'));",
+                  "console.log(JSON.stringify(r.axpeg));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxGet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"TransId\": \"{{put_transid}}\",\n  \"Action\": \"view\",\n  \"KeyField\": \"reqno\",\n  \"KeyValue\": \"{{put_keyvalue}}\",\n  \"Trace\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AxGet - amendment form (axamend)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let body = pm.response.json(); if (typeof body === 'string') body = JSON.parse(body);",
+                  "const r = body.result || {};",
+                  "pm.test('record is returned', () => pm.expect(r.data, JSON.stringify(body).slice(0, 300)).to.be.an('object'));",
+                  "pm.test('no pegmessage', () => pm.expect(r.pegmessage).to.be.undefined);",
+                  "pm.test('axamend has the LoadData keys', () => pm.expect(r.axamend[0]).to.include.all.keys('readonlytrans', 'status', 'enableactions', 'data', 'withdraw', 'confirmmsg', 'displaymsg', 'comments', 'recall'));",
+                  "console.log(JSON.stringify(r.axamend));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxGet",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"TransId\": \"pxams\",\n  \"Action\": \"view\",\n  \"KeyField\": \"pxkey\",\n  \"KeyValue\": \"{{amend_keyvalue}}\",\n  \"Trace\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AxPegLoadStatus - direct",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('loaded', () => pm.expect(pm.response.json().pegstatus).to.eql('loaded'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/SBPegRest/AxPegLoadStatus",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"axpegloadstatus\": {\n    \"transid\": \"{{put_transid}}\",\n    \"recordid\": \"{{put_recordid}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "event": [

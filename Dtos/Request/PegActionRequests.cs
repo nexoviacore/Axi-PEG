@@ -93,6 +93,18 @@ namespace AxPeg.Dtos.Request
         [JsonPropertyName("axpegsaveamend")] public PegSaveAmendFields? AxPegSaveAmend { get; set; }
     }
 
+    /// <summary>The fields of AxPegLoadStatus ({"axpegloadstatus": {...}}): the record AxGet loaded.</summary>
+    public sealed class PegLoadStatusFields
+    {
+        [JsonPropertyName("transid")] public string? TransId { get; set; }
+        [JsonPropertyName("recordid")] public string? RecordId { get; set; }
+    }
+
+    public sealed class AxPegLoadStatusRequest : PegArmRequest
+    {
+        [JsonPropertyName("axpegloadstatus")] public PegLoadStatusFields? AxPegLoadStatus { get; set; }
+    }
+
     public sealed class AxApproveRequest : PegArmRequest
     {
         [JsonPropertyName("axapprove")] public PegActionFields? AxApprove { get; set; }

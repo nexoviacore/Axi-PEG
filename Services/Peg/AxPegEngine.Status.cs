@@ -379,6 +379,7 @@ namespace AxPeg.Services.Peg
             catch (Exception ex)
             {
                 Log.Debug(ex, "Error in GetTaskPendingWithUsers");
+                ctx.NoteStartError(ex);
             }
 
             return (toUsers, pegDataJson);

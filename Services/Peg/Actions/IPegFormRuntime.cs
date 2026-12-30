@@ -122,6 +122,14 @@ namespace AxPeg.Services.Peg.Actions
             Dictionary<string, Dictionary<string, Dictionary<string, string>>> submitData);
     }
 
+    /// <summary>The form session of AxPegLoadStatus: reads the PEG and amendment state of a saved record.</summary>
+    public interface IPegLoadStatusSession
+    {
+        /// <summary>Loads the record and works out its state, as the end of LoadTrans does. Writes nothing.</summary>
+        /// <returns>gf.sAxPegStatus and gf.bAxPegReadOnlyTrans.</returns>
+        Task<(string Status, bool ReadOnly)> LoadPegStatusAsync(IAxPegEngine peg, string appName, double recordId);
+    }
+
     public sealed class PendingPegFormRuntime : IPegFormRuntime
     {
         private const string Message = "The Axpert form runtime (uStoredata 2.pas: TASBDataObj/TDbCall/TStructDef) has not been migrated.";

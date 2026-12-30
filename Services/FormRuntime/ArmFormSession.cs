@@ -28,7 +28,7 @@ namespace AxPeg.Services.FormRuntime
     /// FormDataStore → ARM on load, request → ARM on submit (where ARM validates each field and runs
     /// its expressions), and ARM → FormDataStore just before the save.
     /// </summary>
-    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget, IPegStartSession, IPegAmendSession
+    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget, IPegStartSession, IPegAmendSession, IPegLoadStatusSession
     {
         private readonly ArmStructDef _arm;
         private readonly AxParser _parser;
@@ -178,6 +178,14 @@ namespace AxPeg.Services.FormRuntime
         {
             await LoadForPegAsync(peg, appName, recordId);
             return await _store.StartPegForSavedRecordAsync(newRecord);
+        }
+
+        /// <inheritdoc />
+        public async Task<(string Status, bool ReadOnly)> LoadPegStatusAsync(IAxPegEngine peg, string appName, double recordId)
+        {
+            await LoadForPegAsync(peg, appName, recordId);
+            await _store.LoadPegStatusAsync();
+            return (_store.AxPegStatus, _store.AxPegReadOnlyTrans);
         }
 
         private async Task LoadForPegAsync(IAxPegEngine peg, string appName, double recordId)

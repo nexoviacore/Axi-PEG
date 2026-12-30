@@ -74,7 +74,7 @@ Every routine of `uAxPEG 1.pas` now has a counterpart in `AxPegEngine`. `AxPegEn
 - **Outbound flag:** the Pascal SetTransType set IsInsertToOutbound from CheckInsertToOutbound. The constructor cannot query, so the caller runs `InitOutboundAsync()` once after creating the store data.
 - **CompanyName:** the Pascal property setter (SetCompanyName) appends '.' to a schema name. Group 1 assigned StructDef.SchemaName without it; the setter now matches the Pascal.
 - **CanCancelTransaction** calls `IsPegActiveTaskExistsHook` (InitPEG + `AxPEG.IsPegActiveTaskExists`), wired with the PEG hooks group. Without it the cancel is allowed, as when AxPEG was not assigned.
-- **Not wired yet:** no load endpoint calls `IsPegTaskInitiatedAsync` or `FetchAmendForLoadDataAsync`.
+- **Record load:** `AxPegLoadStatus` runs `FetchAmendForLoadDataAsync` and `IsPegTaskInitiatedAsync` and answers LoadData's `axamend` and `axpeg` objects; ARM's AxGet adds them to its response. `IsPegEdit` has no source in ARM and stays false. Checked live through AxGet on 2026-12-30 (`pgnty`, `pxams`).
 
 ## uAxPEGActions 1.pas - open items
 
