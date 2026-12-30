@@ -23,6 +23,7 @@ Base URL: `http://localhost:5012/api/v1`
 | 13 | POST `/SBPegRest/AxForward` | `axforward` | `pthy` | [5.13](#513-axforward) |
 | 14 | GET `/GetTrace/{fileName}` | none | any | [5.14](#514-gettrace) |
 | 15 | POST `/SBPegRest/AxPegInitiate` | `axpeginitiate` | `pgnty` | [5.15](#515-axpeginitiate-and-axput) |
+| 16 | POST `/SBPegRest/AxPegSaveAmend` | `axpegsaveamend` | `pxams` | [5.16](#516-axpegsaveamend-amendment-edits-from-axput) |
 
 ## 2. Setup (once)
 
@@ -49,7 +50,7 @@ Swagger is at `http://localhost:5012/swagger` if you prefer it: click **Authoriz
 **Step 1. Create a record.** In Axpert Web, sign in as `salmansheriff001`, open the form and save a new record with a unique key value.
 
 - `pthy`, `chkpg`: saving creates the task straight away.
-- `amchk`, `amdpg`, `pxams`, `gm4s`: saving creates no task. Edit the record and save again.
+- `amchk`, `amdpg`, `pxams`, `gm4s`: saving creates no task. Edit the record and save again, in Axpert Web or through AxPut (5.16).
 
 **Step 2. Find the open task.** Run this on the `devpgbase114` schema:
 
@@ -373,6 +374,38 @@ Starts the PEG process of a saved record. AxPut (`AxTstructData`) calls it after
 | `failed` | Nothing was started; the reason is in the message |
 
 **Test through AxPut:** run Postman folder **5. PEG start on save (AxPut)**. Each record in the AxPut answer has `pegstatus` and `pegmessage`. If AxPeg is stopped, the record is still saved and `pegstatus` is `failed`; then call `AxPegInitiate` with `create` for that record.
+
+**Edits through AxPut:** when `AxPeg:BaseUrl` is set, AxPut refuses to edit a record that Axpert would open read-only. It reads `AxActiveTasks`, `AxActiveTaskStatus` and `axpeg_<transid>`. One locked record refuses the whole request.
+
+| Record | AxPut edit |
+|---|---|
+| Approval pending, or approved | Refused |
+| Returned or rejected | Initiator only; a returned record resumes PEG |
+| Withdrawn | Saved, PEG resumes |
+| Amendment form | Held for approval, see 5.16. Refused while an amendment is waiting, and for the approver who acted last |
+
+### 5.16 AxPegSaveAmend (amendment edits from AxPut)
+
+AxPut calls this for an edit on an amendment form **instead of** saving. It writes the change to `axamend` and creates the approval tasks. The record changes only at the final approval.
+
+```json
+{
+  "ARMSessionId": "<ARMSessionId>",
+  "axpegsaveamend": {
+    "transid": "pxams",
+    "recordid": "<record id>",
+    "submitdata": { "dc1": { "row1": { "axrow_action": "edit", "axp_recid": "<record id>", "pxtext": "new" } } }
+  }
+}
+```
+
+**Expect:** `pegstatus` `amended`, or `failed` with the reason; nothing is written on `failed`.
+
+**Test through AxPut:** Postman folder **7. Amendment through AxPut**, then approve with folder 3. The approval must send `"isamendment": "true"` and `recordid`; without them the last approval finishes the process and the change is **not** applied.
+
+**Refused:** a changed key field, deleted grid rows, images or attachments, several records in one request, forms with both an approval and an amendment process (`sord1`), and records with a value that contains `~`, `$$`, double quotes, tabs or line breaks. If AxPeg is stopped, the edit fails and nothing is saved.
+
+Called directly, this route does not check the form permissions that AxPut checks. It can only create a pending change.
 
 ## 6. Amendments
 

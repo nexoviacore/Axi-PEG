@@ -34,8 +34,8 @@ Needed in `PegModulesPascal/` before the related parts can be finished or checke
 | Port `CheckForAccess` | Form access is unchecked | #18 |
 | Verify form runtime value formats and save-result JSON | Built on ARM, not compared | #19 |
 | PEG start on save (`AxPegInitiate`, called by AxPut) | Done 2026-12-29, tested live on `pgnty` | #20, #6 |
-| SaveAmend from a save (edit held as an amendment) | Not wired: AxPut saves the edit directly | #20 |
-| Block AxPut edits while a record is under approval | Not started | #20 |
+| SaveAmend from a save (edit held as an amendment) | Done 2026-12-30: AxPut calls `AxPegSaveAmend`; tested live on `pxams`, `amchk`, `gm4s`; needs the manager's OK | #20 |
+| Block AxPut edits while a record is under approval | Done 2026-12-30 in ARM `AxTstructData` (`PegEditRule`), tested live on `pgnty`, `pthy`, `pxsrc`, `pxams`; needs the manager's OK | #20 |
 | Session check: licence check, password/seed logins, legacy error text | Rebuilt on Redis; parity deviations recorded | #16 |
 | Legacy `ASBPegRest.dll/datasnap/rest/TASBPeg` route alias for ARM | Not started | #25 |
 | Move CanInitiate / IsV2Process into `AxPegEngine`, remove `AxPegService` | Done 2026-12-15 | #26 |

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using AxPeg.Services.Interfaces;
@@ -104,6 +105,21 @@ namespace AxPeg.Services.Peg.Actions
         /// </summary>
         /// <param name="newRecord">The save created the record; false for an edit.</param>
         Task<PegStartStatus> StartPegAsync(IAxPegEngine peg, string appName, double recordId, bool newRecord);
+    }
+
+    /// <summary>The form session of AxPegSaveAmend: holds an edit as an amendment instead of saving it.</summary>
+    public interface IPegAmendSession
+    {
+        /// <summary>The engine state of the hold: its queued notifications and swallowed error. Null when the engine did not run.</summary>
+        PegContext? PegContext { get; }
+
+        /// <summary>
+        /// Loads and locks the saved record, applies and validates <paramref name="submitData"/>
+        /// (dc, row, field) and runs SaveAmend, on the caller's transaction. The record itself is
+        /// never written. An edit that cannot be held is raised.
+        /// </summary>
+        Task HoldEditAsync(IAxPegEngine peg, string appName, double recordId,
+            Dictionary<string, Dictionary<string, Dictionary<string, string>>> submitData);
     }
 
     public sealed class PendingPegFormRuntime : IPegFormRuntime

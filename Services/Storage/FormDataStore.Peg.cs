@@ -335,6 +335,88 @@ namespace AxPeg.Services.Storage
             await AxPeg!.SaveAmendAsync(_pegContext);
         }
 
+        /// <summary>
+        /// Whether an edit of the loaded record may be held as an amendment; raises the reason when
+        /// not. Run before the new values are submitted, so the saved key finds the record's tasks.
+        /// The record's own rule is Axpert's (FetchAmendForLoadData opens it read-only).
+        /// </summary>
+        /// <returns>The key field of the amendment process.</returns>
+        public async Task<string> CheckEditCanBeHeldAsync()
+        {
+            await ReadPegFlagsAsync();
+            if (!StructDef.IsAmendmentEnabled)
+            {
+                throw new FormDataStoreException("This form has no active amendment process.");
+            }
+
+            string normalMakes = $"lower(p.transid) = {Q(TransType.ToLowerInvariant())} and lower(p.active) = 't' and lower(p.tasktype) = 'make'"
+                + " and (m.amendment is null or lower(m.amendment) <> 't')";
+            if (await _db.GetDataRowCountAsync("axprocessdefv2 p left join axpdef_peg_processmaster m on m.caption = p.processname", "*",
+                normalMakes, string.Empty) > 0)
+            {
+                throw new FormDataStoreException("This form has both an approval and an amendment process; its edits cannot be held here.");
+            }
+
+            if (Cancelled || CancelledTrans)
+            {
+                throw new FormDataStoreException("This record is cancelled and cannot be edited.");
+            }
+
+            await InitPegAsync();
+            if (!PegAssigned)
+            {
+                // InitPEG only logs its errors.
+                throw new InvalidOperationException("The PEG engine could not be initialised for the record.");
+            }
+
+            System.Data.DataTable keys = await _db.ExecuteQueryAsync(
+                "select p.keyfield from axprocessdefv2 p join axpdef_peg_processmaster m on m.caption = p.processname"
+                + $" where lower(p.transid) = {Q(TransType.ToLowerInvariant())} and lower(p.active) = 't' and lower(m.amendment) = 't' and p.keyfield is not null order by p.indexno");
+            string keyField = keys.Rows.Count > 0 ? Convert.ToString(keys.Rows[0][0])?.Trim() ?? string.Empty : string.Empty;
+            if (keyField == string.Empty || GetFieldValue(keyField, 1) == string.Empty)
+            {
+                throw new FormDataStoreException("The amendment process has no key value for this record.");
+            }
+
+            await FetchAmendForLoadDataAsync();
+            if (_pegContext!.AxPegReadOnlyTrans)
+            {
+                throw new FormDataStoreException(
+                    "This record cannot be edited: an amendment of it is waiting for approval, or you acted on its last amendment.");
+            }
+
+            return keyField;
+        }
+
+        /// <summary>
+        /// Holds the submitted values as an amendment (SaveAmend) and never saves them: StoreTrans
+        /// is not used, as it would write the record if its amendment condition were not met.
+        /// Raised when SaveAmend started no approval, or the edit would be lost.
+        /// </summary>
+        public async Task HoldEditAsync(string keyField)
+        {
+            // SaveAmend stores its values in a '~' and line separated text, and the approval applies them as stored.
+            FieldRec? unsafeValue = FieldList.FirstOrDefault(r => HasAmendSeparator(r.Value) || HasAmendSeparator(r.OldValue));
+            if (unsafeValue != null)
+            {
+                throw new FormDataStoreException(
+                    $"{(string.IsNullOrEmpty(unsafeValue.Fld?.Caption) ? unsafeValue.FieldName : unsafeValue.Fld.Caption)}: a change that needs approval cannot contain ~, $$, double quotes, tabs or line breaks.");
+            }
+
+            string approvals = $"lower(transid) = {Q(TransType.ToLowerInvariant())} and lower(keyvalue) = {Q(GetFieldValue(keyField, 1).ToLowerInvariant())}"
+                + " and lower(tasktype) <> 'make'";
+            int before = await _db.GetDataRowCountAsync("AxActiveTasks", "*", approvals, string.Empty);
+            await SaveAmendAsync();
+            AxDataAmended = true;
+            if (_pegContext?.StartError == null && await _db.GetDataRowCountAsync("AxActiveTasks", "*", approvals, string.Empty) <= before)
+            {
+                throw new FormDataStoreException("No approval task was created for this change, so it was not saved.");
+            }
+        }
+
+        private static bool HasAmendSeparator(string? value) =>
+            value != null && (value.IndexOfAny(new[] { '~', '"', '\t', '\r', '\n' }) >= 0 || value.Contains("$$", StringComparison.Ordinal));
+
         /// <summary>FetchAmendForLoadData: sets the read-only flag and PEG status of a transaction with an amendment.</summary>
         public async Task FetchAmendForLoadDataAsync()
         {

@@ -74,7 +74,7 @@ File-level detail: `docs/migration/pascal-to-dotnet-file-map.md`.
 
 All endpoints are versioned under `/api/v1/SBPegRest` and need the AxAuth bearer token (`Authorization: Bearer <token>`), checked as ARM's AxPut does.
 
-The PEG action routes (`GetMetaData`, `AxApprove`, `AxReject`, `AxCheck`, `AxForward`, `AxReturn`, `AxSend`, `AxWithdraw`, `AxSkip`, `AxRecall`, and `AxPegInitiate`, which ARM AxPut calls to start the process of a saved record) take the ARM AxPut shape, `ARMSessionId` at the top level next to the action object, and answer the legacy JSON with HTTP 200 (errors in the body):
+The PEG action routes (`GetMetaData`, `AxApprove`, `AxReject`, `AxCheck`, `AxForward`, `AxReturn`, `AxSend`, `AxWithdraw`, `AxSkip`, `AxRecall`, `AxPegInitiate`, which ARM AxPut calls to start the process of a saved record, and `AxPegSaveAmend`, which holds an AxPut edit of an amendment form) take the ARM AxPut shape, `ARMSessionId` at the top level next to the action object, and answer the legacy JSON with HTTP 200 (errors in the body):
 
 ```json
 {

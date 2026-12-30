@@ -78,6 +78,21 @@ namespace AxPeg.Dtos.Request
         [JsonPropertyName("axpeginitiate")] public PegInitiateFields? AxPegInitiate { get; set; }
     }
 
+    /// <summary>The fields of AxPegSaveAmend ({"axpegsaveamend": {...}}): an edit AxPut wants held for approval.</summary>
+    public sealed class PegSaveAmendFields
+    {
+        [JsonPropertyName("transid")] public string? TransId { get; set; }
+        [JsonPropertyName("recordid")] public string? RecordId { get; set; }
+
+        /// <summary>AxPut's SubmitData: dc, row, field. Each row carries axrow_action and axp_recid.</summary>
+        [JsonPropertyName("submitdata")] public Dictionary<string, Dictionary<string, Dictionary<string, string?>>>? SubmitData { get; set; }
+    }
+
+    public sealed class AxPegSaveAmendRequest : PegArmRequest
+    {
+        [JsonPropertyName("axpegsaveamend")] public PegSaveAmendFields? AxPegSaveAmend { get; set; }
+    }
+
     public sealed class AxApproveRequest : PegArmRequest
     {
         [JsonPropertyName("axapprove")] public PegActionFields? AxApprove { get; set; }

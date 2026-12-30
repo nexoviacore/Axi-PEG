@@ -2004,8 +2004,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const r = pm.response.json().result;",
-                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
-                  "pm.test('No new task', () => pm.expect(r.data[0].pegstatus, JSON.stringify(r)).to.eql('notapplicable'));"
+                  "pm.test('Edit refused', () => pm.expect(r.success, JSON.stringify(r)).to.eql(false));",
+                  "pm.test('Says it is under approval', () => pm.expect(r.message, JSON.stringify(r)).to.include('under approval'));"
                 ]
               }
             }
@@ -2019,7 +2019,7 @@
               }
             ],
             "url": "{{axTstructUrl}}/api/v1/AxPut",
-            "description": "Edits the record created by the first request. The edit is saved and no task is added.",
+            "description": "Edits the record created by the first request. AxPut refuses the edit while its approval is pending, and nothing is saved.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"reqno\",\n      \"KeyValue\": \"{{put_keyvalue}}\",\n      \"RecordId\": {{put_recordid}},\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axp_recid\": \"{{put_recordid}}\",\n            \"axrow_action\": \"edit\",\n            \"reqno\": \"{{put_keyvalue}}\",\n            \"remarks\": \"Edited while pending\"\n          }\n        }\n      }\n    }\n  ]\n}",
@@ -2206,6 +2206,131 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"{{put_transid}}\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"reqno\",\n      \"KeyValue\": \"{{put_keyvalue}}\",\n      \"RecordId\": {{put_recordid}},\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axp_recid\": \"{{put_recordid}}\",\n            \"axrow_action\": \"edit\",\n            \"reqno\": \"{{put_keyvalue}}\",\n            \"remarks\": \"Corrected after return\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Amendment through AxPut",
+      "item": [
+        {
+          "name": "AxPut - create on an amendment form",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('amend_transid', 'pxams');",
+                  "pm.environment.set('amend_keyfield', 'pxkey');",
+                  "// pxkey holds 10 characters.",
+                  "pm.environment.set('amend_keyvalue', 'PM' + String(Date.now()).slice(-8));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Record saved', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.environment.set('amend_recordid', String(r.data[0].recordid));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "Creates a pxams record. A new record needs no approval, so no task is created. Sets the amend_* variables that folder 3 uses.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"pxams\",\n      \"Action\": \"create\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"pxkey\": \"{{amend_keyvalue}}\",\n            \"pxcode\": \"PXM2\",\n            \"pxtext\": \"first\",\n            \"pxamt\": \"1\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPut - edit is held for approval",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Accepted', () => pm.expect(r.success, JSON.stringify(r)).to.eql(true));",
+                  "pm.test('Held for approval', () => pm.expect(r.data[0].pegstatus, JSON.stringify(r)).to.eql('amended'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "The edit is held in axamend and its approval task is created. The record and its master change only after the final approval. Next: find the open task in axactivetasks, set amend_taskid, amend_taskname and amend_processname, and approve with folder 3.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"pxams\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"pxkey\",\n      \"KeyValue\": \"{{amend_keyvalue}}\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axrow_action\": \"edit\",\n            \"pxkey\": \"{{amend_keyvalue}}\",\n            \"pxcode\": \"PXM2\",\n            \"pxtext\": \"held\",\n            \"pxamt\": \"5\"\n          }\n        }\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "AxPut - second edit while the amendment is pending",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json().result;",
+                  "pm.test('Edit refused', () => pm.expect(r.success, JSON.stringify(r)).to.eql(false));",
+                  "pm.test('Says it is waiting for approval', () => pm.expect(r.message, JSON.stringify(r)).to.include('waiting for approval'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{axTstructUrl}}/api/v1/AxPut",
+            "description": "Refused until the first amendment is approved, rejected, returned or withdrawn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ARMSessionId\": \"{{ARMSessionId}}\",\n  \"AxSessionId\": \"\",\n  \"Trace\": false,\n  \"Data\": [\n    {\n      \"TransId\": \"pxams\",\n      \"Action\": \"edit\",\n      \"KeyField\": \"pxkey\",\n      \"KeyValue\": \"{{amend_keyvalue}}\",\n      \"SubmitData\": {\n        \"dc1\": {\n          \"row1\": {\n            \"axrow_action\": \"edit\",\n            \"pxkey\": \"{{amend_keyvalue}}\",\n            \"pxcode\": \"PXM2\",\n            \"pxtext\": \"again\",\n            \"pxamt\": \"9\"\n          }\n        }\n      }\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -28,7 +28,7 @@ namespace AxPeg.Services.FormRuntime
     /// FormDataStore → ARM on load, request → ARM on submit (where ARM validates each field and runs
     /// its expressions), and ARM → FormDataStore just before the save.
     /// </summary>
-    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget, IPegStartSession
+    public sealed class ArmFormSession : IAxAmendFormSession, IGenMapTarget, IPegStartSession, IPegAmendSession
     {
         private readonly ArmStructDef _arm;
         private readonly AxParser _parser;
@@ -176,6 +176,12 @@ namespace AxPeg.Services.FormRuntime
         /// <inheritdoc />
         public async Task<PegStartStatus> StartPegAsync(IAxPegEngine peg, string appName, double recordId, bool newRecord)
         {
+            await LoadForPegAsync(peg, appName, recordId);
+            return await _store.StartPegForSavedRecordAsync(newRecord);
+        }
+
+        private async Task LoadForPegAsync(IAxPegEngine peg, string appName, double recordId)
+        {
             await LoadDataAsync(recordId);
             if (_store.GetRecordId(1, 1) <= 0)
             {
@@ -187,7 +193,61 @@ namespace AxPeg.Services.FormRuntime
             _store.ObjectAsbDataObj = this;
             _store.SDRegVarToParser = (name, type, value) => _parser.RegisterVar(name, type, value);
             _store.AxPeg = peg;
-            return await _store.StartPegForSavedRecordAsync(newRecord);
+        }
+
+        /// <inheritdoc />
+        public async Task HoldEditAsync(IAxPegEngine peg, string appName, double recordId,
+            Dictionary<string, Dictionary<string, Dictionary<string, string>>> submitData)
+        {
+            // Two edits at the same moment: the second waits here, then finds the first one's tasks.
+            await LockRecordAsync(recordId);
+            await LoadForPegAsync(peg, appName, recordId);
+            string keyField = await _store.CheckEditCanBeHeldAsync();
+            string keyValue = _store.GetFieldValue(keyField, 1);
+
+            if (submitData.Values.SelectMany(rows => rows.Values).Any(row => row.Any(f =>
+                f.Key.Equals("axrow_action", StringComparison.OrdinalIgnoreCase) && "delete".Equals(f.Value, StringComparison.OrdinalIgnoreCase))))
+            {
+                throw new InvalidOperationException("Deleting grid rows is not supported for a change that needs approval.");
+            }
+
+            ThrowOnError(await _validate.SubmitValue(new TStructRequestDto { Transid = TransId, Action = "edit", Submitdata = submitData }), "SubmitValue");
+            OperationResult validation = await _validate.ValidateData();
+            if (string.Equals(validation.Result, "Fail", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(validation.Message);
+            }
+
+            CopyArmValuesToStore(keepSavedAutoNumbers: true);
+            if (_store.GetFieldValue(keyField, 1) != keyValue)
+            {
+                // The tasks are found by this value: under a new one the record would look free.
+                string caption = _store.StructDef.GetField(keyField)?.Caption ?? string.Empty;
+                throw new InvalidOperationException($"{(caption == string.Empty ? keyField : caption)} cannot be changed: it identifies the record for approval.");
+            }
+
+            // The approver is shown old against new: the old value is the saved one.
+            foreach (StoreFieldRec rec in _store.FieldList.Where(r => r.RowNo > 0 && r.RecordId > 0))
+            {
+                if (LoadedValue(rec.FieldName, rec.RowNo) is (string value, double idValue))
+                {
+                    rec.OldValue = value;
+                    rec.OldIdValue = idValue;
+                }
+            }
+
+            await _store.HoldEditAsync(keyField);
+        }
+
+        /// <summary>Locks the record's header row until the caller's transaction ends.</summary>
+        private async Task LockRecordAsync(double recordId)
+        {
+            string table = _store.CompanyName + _store.PrimaryTableName;
+            string where = $" where {_store.PrimaryTableName}id = {RecordIdText(recordId)}";
+            bool msSql = (await _db.GetDbTypeAsync()).Replace(" ", string.Empty).StartsWith("ms", StringComparison.OrdinalIgnoreCase);
+            await _db.ExecuteQueryAsync(msSql
+                ? $"select {_store.PrimaryTableName}id from {table} with (updlock, rowlock){where}"
+                : $"select {_store.PrimaryTableName}id from {table}{where} for update");
         }
 
         /// <summary>

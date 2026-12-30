@@ -109,7 +109,8 @@ Needs `uASBDataObj.pas` and `uDbCall.pas` for the exact load, validate and save 
 **Decided:** ARM AxPut saves the form and commits, then calls AxPeg `AxPegInitiate`, which loads the record and runs `CheckAxProcessDef`. It starts new records and resumes returned, recalled or withdrawn ones. If PEG fails, the record stays saved and AxPut answers `pegstatus: failed`.
 
 - **Intentional parity deviations:** PEG runs after the save, not in its transaction; and `isPegAttached` / amendment are read from the active process definitions, because the form's `peg` attribute is often false on forms that have a process (31 of 43 in devpgbase114).
-- **Not included:** blocking AxPut edits while a record is under approval, SaveAmend from AxPut, and the other save paths (`ARMCachedSaveWorkerService`).
+- **Edits under approval (2026-12-30):** AxPut refuses to edit a record that Axpert opens read-only because of PEG. An edit on an amendment form is held for approval through `AxPegSaveAmend`.
+- **Not included:** the other save paths (`ARMCachedSaveWorkerService`).
 
 The options considered before the decision:
 

@@ -120,6 +120,11 @@ namespace AxPeg.Controllers
         public Task<IActionResult> AxPegInitiate([FromBody] AxPegInitiateRequest request) =>
             Answer(request, "axpeginitiate", request.AxPegInitiate, null, _rest.AxPegInitiateAsync);
 
+        /// <summary>Holds an edit of an amendment form for approval, for ARM's AxPut; not a TASBPegObj call.</summary>
+        [HttpPost("AxPegSaveAmend")]
+        public Task<IActionResult> AxPegSaveAmend([FromBody] AxPegSaveAmendRequest request) =>
+            Answer(request, "axpegsaveamend", request.AxPegSaveAmend, null, _rest.AxPegSaveAmendAsync);
+
         /// <summary>Delphi's TJSONObject.ToString does not escape non-ASCII text or HTML characters.</summary>
         private static readonly JsonSerializerOptions LegacyJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
