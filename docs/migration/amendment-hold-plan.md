@@ -3,7 +3,7 @@
 Status: **built and tested live, 2026-12-30, on `pxams`, `amchk` and `gm4s`.** The `AxTstructData` part is not committed and needs the manager's OK.
 
 - Decision 4 is built as suggested: values with `~`, `$$`, quotes, tabs or line breaks are refused.
-- Decision 3 is still open: a leftover task after a reject behaves as in Pascal.
+- Decision 3 (2026-12-31): keep it as in Pascal. A reject closes only its own task.
 - Not tested: opening a record held by AxPut in Axpert Web, date and dropdown values, Oracle and MS SQL.
 
 ## Goal
@@ -97,7 +97,7 @@ Each gets a clear message, and can be added later.
 | `SaveAmend` has never run | Step 1 below proves it before AxPut is touched |
 | Old values may be missing after a submit. The approver would then see wrong "changed" fields | Compare with a row Axpert wrote |
 | AxPeg times out, but the hold went through | AxPut says to check the record. A retry is refused as "waiting for approval", so nothing is held twice |
-| **A rejected change can still be applied.** `gm4s` creates both approval tasks at once. After a reject, the second stays open, and approving it applies the rejected change | Already so in Pascal and AxPeg. Needs a decision (below) |
+| **A rejected change can still be applied.** `gm4s` creates both approval tasks at once. After a reject, the second stays open, and approving it applies the rejected change | Already so in Pascal and AxPeg. Kept as in Pascal (decision 3) |
 | Values containing `~`, quotes or line breaks are changed or split when the amendment is applied | Same as Pascal. Needs a decision (below) |
 | `AxPegSaveAmend` can be called without AxPut, which skips AxPut's form permission check (#18) | It can only create a pending change, never save one. State it in the endpoint guide |
 
@@ -139,7 +139,7 @@ New records only, on `pxams` (3 levels, MDMap), `amchk` (Check level) and `gm4s`
 
 1. **Go ahead with the AxTstructData change?**
 2. **First release:** are the refused cases above acceptable, grid row deletes in particular?
-3. **Leftover task after a reject:** keep it as in Pascal, or close all open tasks when an amendment is rejected? *Suggested: close them, since a rejected change can otherwise be applied.*
+3. **Leftover task after a reject:** decided 2026-12-31: keep it as in Pascal. The leftover task stays open, and approving it applies the rejected change.
 4. **Special characters (`~`, quotes, line breaks):** keep it as in Pascal, or refuse such edits in AxPut? *Suggested: refuse with a message, so data is not changed silently.*
 
 ## Not included
